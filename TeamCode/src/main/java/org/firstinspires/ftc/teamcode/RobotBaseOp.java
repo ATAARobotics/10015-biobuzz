@@ -1,11 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
 // import android.graphics.Color;
-import android.util.Size;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.seattlesolvers.solverslib.command.Command;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.command.button.Trigger;
@@ -19,11 +18,9 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.teamcode.TipDetector;
 import org.firstinspires.ftc.vision.VisionPortal;
 //import org.firstinspires.ftc.vision.opencv.Circle;
 //import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
@@ -32,25 +29,19 @@ import org.firstinspires.ftc.vision.VisionPortal;
 //import org.firstinspires.ftc.vision.opencv.ImageRegion;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 import org.firstinspires.ftc.teamcode.vision.PollenDetector;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
-import org.opencv.imgproc.Imgproc;
 
 //import org.opencv.core.Scalar;
 
-import java.util.LinkedList;
 import java.util.List;
 
 
 @Configurable
 public abstract class RobotBaseOp extends OpMode {
-    double xOffset = 8.124; //from side edge to center of the robot. Nov 11 2026
-    double yOffset = 8.649; //from top edge to center of the robot, not including intake. Nov 11 2026
+    double xOffset = 8.124;
+    double yOffset = 8.649;
     HyperTelemetry telem;
     GamepadEx driver;
     GamepadEx operator;
@@ -63,8 +54,8 @@ public abstract class RobotBaseOp extends OpMode {
 
     Drive drive;
     Transfer transfer;
-    Transfer.CrashBarMode crashMode;
     Shooter shooter;
+    Turret turret;
     double frameCenter;
 
     PollenDetector pollenDetector;
@@ -73,9 +64,12 @@ public abstract class RobotBaseOp extends OpMode {
     public enum StartZone {NEAR, FAR}
     public enum Alliance {RED, BLUE}
     public abstract Alliance getAlliance();
+    public enum ShootState{WAIT_SHOOT, SHOOT, DONE}
+    public AutoShoot shooting = null;
     public static double POLLEN_P = 0.0013;
     public static double POLLEN_I = 0;
     public static double POLLEN_D = 0.0001;
+    public static double SHOOT_FEED_SECONDS = 1.5;
     private final PIDController pollenTurnPID = new PIDController(POLLEN_P, POLLEN_I, POLLEN_D);
     Servo indicatorLight;
     double RED = 0.28;
@@ -104,10 +98,18 @@ public abstract class RobotBaseOp extends OpMode {
         driver = new GamepadEx(gamepad1);
         operator = new GamepadEx(gamepad2);
 
+        tags = new AprilTagProcessor.Builder().build();
+
         drive = new Drive(hardwareMap, isRedAlliance(), isAuto(), telem);
-       // tipDetector = new TipDetector( tags, telemetry, alliance, drive);//FIXME give tip decetor hyper telem instead of telemetry
-        //shooter = new Shooter(hardwareMap, telem);
+        portal = new VisionPortal.Builder()
+                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
+                .addProcessor(tags)
+                .build();
+        tipDetector = new TipDetector(tags, telem, getAlliance(),drive);
+        shooter = new Shooter(hardwareMap, telem);
         transfer = new Transfer(hardwareMap, telem);
+        turret = new Turret(hardwareMap, telem);
+
 
         battery = hardwareMap.voltageSensor.get("Control Hub");
 	//        indicatorLight = hardwareMap.get(Servo.class, "indicator");
@@ -118,8 +120,9 @@ public abstract class RobotBaseOp extends OpMode {
 
 	CommandScheduler.getInstance().registerSubsystem(drive);
     CommandScheduler.getInstance().registerSubsystem(transfer);
-   // CommandScheduler.getInstance().registerSubsystem(tipDetector);
-   // CommandScheduler.getInstance().registerSubsystem(shooter);
+    CommandScheduler.getInstance().registerSubsystem(tipDetector);
+    CommandScheduler.getInstance().registerSubsystem(shooter);
+    CommandScheduler.getInstance().registerSubsystem(turret);
 
         // set up controls
         bindOperatorControls();
@@ -153,14 +156,8 @@ public abstract class RobotBaseOp extends OpMode {
             telemetry.setMsTransmissionInterval(100);   // Speed up telemetry updates for debugging.
             telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE);
 
-        tags = new AprilTagProcessor.Builder().build();
-	/*
-        portal = new VisionPortal.Builder()
-	    .setCamera(hardwareMap.get(WebcamName.class, "elp"))
-	    .addProcessor(tags)
-	    .build();
-      //  tipDetector = new TipDetector(tags, telemetry, getAlliance(),drive);
-      */
+
+
         }
 
 
@@ -194,9 +191,6 @@ public abstract class RobotBaseOp extends OpMode {
 	double seconds = runtime.deltaTime() / 1000.0;
         double fps = loops / seconds;
 	telem.logBoth("fps", fps);
-
-
-
         telem.update();
     }
 
@@ -228,162 +222,115 @@ public abstract class RobotBaseOp extends OpMode {
     public void init_loop() {
         clearCache();
     }
-    class SetCrashBarPollen extends CommandBase{
+    public class StartAutoIntake extends CommandBase{
+        public StartAutoIntake(){
+            addRequirements(transfer);
+        }
         @Override
-        public void execute(){
+        public void execute() {
             transfer.setCrashBarPollen();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command setCrashBarPollen() {
-        return new SetCrashBarPollen();
-    }
-    class SetCrashBarNothing extends CommandBase{
-        @Override
-        public void execute(){
-            transfer.setCrashBarNothing();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command setCrashBarNothing() {
-        return new SetCrashBarNothing();
-    }
-    class SetCrashBarNectar extends CommandBase{
-        @Override
-        public void execute(){
-            transfer.setCrashBarNectar();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command setCrashBarNectar() {
-        return new SetCrashBarNectar();
-    }
-    class SetCrashBarStart extends CommandBase{
-        @Override
-        public void execute(){
-            transfer.setCrashBarStart();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command setCrashBarStart() {
-        return new SetCrashBarStart();
-    }
-    class ToggleRPM extends CommandBase{
-        @Override
-        public void execute(){
-            shooter.toggleRpm();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command toggleRpm() {
-        return new ToggleRPM();
-    }
-    class RPMUp extends CommandBase{
-        @Override
-        public void execute(){
-            shooter.rpmUp();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command rpmUp() {
-        return new RPMUp();
-    }
-    class RPMDown extends CommandBase{
-        @Override
-        public void execute(){
-            shooter.rpmDown();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command rpmDown() {
-        return new RPMDown();
-    }
-    class ToggleShoot extends CommandBase{
-        @Override
-        public void execute(){
-            transfer.togglePollenBlocker();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command toggleShoot() {
-        return new ToggleShoot();
-    }
-    class Intake extends CommandBase{
-        @Override
-        public void execute(){
+            transfer.pollenBlocked();
             transfer.runIntake();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command intake(){
-        return new Intake();
-    }
-    class Outtake extends CommandBase{
-        @Override
-        public void execute(){
-            transfer.reverseIntake();
-        }
-        @Override
-        public boolean isFinished(){
-            return true;
-        }
-    }
-    public Command outtake(){
-        return new Outtake();
-    }
-    class RunTransfer extends CommandBase{
-        @Override
-        public void execute(){
             transfer.runTransfer();
         }
         @Override
         public boolean isFinished(){
-            return true;
+
+            return true; // Until cancelled; later check if magazine is full
+        }
+
+        @Override
+        public void end(boolean interrupted) {
         }
     }
-    public Command runTransfer(){
-        return new RunTransfer();
-    }
-    class ReverseTransfer extends CommandBase{
+    public class StopAutoIntake extends CommandBase{
+        public StopAutoIntake(){
+            addRequirements(transfer);
+        }
         @Override
         public void execute(){
-            transfer.reverseTransfer();
+            transfer.stopIntake();
+            transfer.stopTransfer();
+            transfer.pollenBlocked();
         }
         @Override
         public boolean isFinished(){
             return true;
         }
     }
-    public Command reverseTransfer(){
-        return new ReverseTransfer();
+    public class AutoShoot extends CommandBase{
+        private ShootState state;
+        private final ElapsedTime feedTimer = new ElapsedTime();
+        public AutoShoot() {
+            addRequirements(shooter);
+            addRequirements(transfer);
+            addRequirements(turret);
+        }
+        @Override
+        public void initialize(){
+            state = ShootState.WAIT_SHOOT;
+            transfer.stopTransfer();
+            transfer.stopIntake();
+            transfer.pollenBlocked();
+            shooter.setRpm();
+            //fixme add turret
+           // transfer.setCrashBarNothing(); // TODO confirm this is what we want to do
+        }
+        @Override
+        public void execute() {
+            if (state == ShootState.WAIT_SHOOT) {
+                if (readyToShoot()) {
+		    transfer.runTransfer();
+		    transfer.runIntake();
+		    transfer.pollenUnblocked();
+		    feedTimer.reset();
+		    state = ShootState.SHOOT;
+                }
+            }
+            else if (state == ShootState.SHOOT) {
+                if (feedTimer.seconds() >= SHOOT_FEED_SECONDS) {
+                    state = ShootState.DONE;
+                    stopEverything();
+                }
+            }
+        }
+        public void userCancel(){
+            state = ShootState.DONE;
+            stopEverything();
+        }
+
+       @Override
+        public boolean isFinished(){
+            return state == ShootState.DONE;
+        }
+        public void stopEverything(){
+            shooter.stopRpm();
+            //fixme: turret stop tracking
+            transfer.stopTransfer();
+            transfer.stopIntake();
+            transfer.pollenBlocked();
+        }
+
+        @Override
+        public void end(boolean interrupted) {
+            //    stopEverything();
+        }
     }
+    public void toggleAutoShoot(){
+        if (shooting != null){
+	    // CommandScheduler.getInstance().cancel(shooting);
+            shooting.userCancel();
+            shooting = null;
+        } else{
+            shooting = new AutoShoot();
+            CommandScheduler.getInstance().schedule(false, shooting);
+        }
+    }
+    public boolean readyToShoot(){
+        //fixme: write isReady() in the turret class
+        return shooter.isAtSpeed() && turret.isReady();
+    }
+
     public class TriggerHeld extends Trigger {
         GamepadEx pad;
         GamepadKeys.Trigger trigger;
@@ -401,6 +348,7 @@ public abstract class RobotBaseOp extends OpMode {
 
     @Override
     public void loop() {
+        telem.logBoth("shooting", shooting==null);
         loops++;
         clearCache();
         readControls();

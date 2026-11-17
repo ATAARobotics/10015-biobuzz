@@ -28,7 +28,7 @@ public class Transfer extends SubsystemBase {
 
     private IntakeMode mode = IntakeMode.IDLE;
     private double intakePower = 1;
-    private double transferPower = 1;//0.29;
+    public static double transferPower = 0.5;//0.29;
     //The value of the two crash bars for each position MUST ADD UP TO ONE.
     private final double crashOneStart = 0;
     private final double crashTwoStart = 1;
@@ -50,6 +50,7 @@ public class Transfer extends SubsystemBase {
         //nectarBlocker = hardwareMap.get(Servo.class, "nectarBlocker"); Commented out bc we don't need until next comp
         crashBarServo1 = hardwareMap.get(Servo.class, "crashBar1");
         crashBarServo2 = hardwareMap.get(Servo.class, "crashBar2");
+        // beam break is analog 0 control hub
     }
 
       public void runIntake(){
