@@ -13,6 +13,7 @@ public abstract class TeleOp extends RobotBaseOp {
     @Override
     public void start(){
         super.start();
+        transfer.setCrashBarPollen();
         OpmodeStorage.autoRan=false;
     }
     public boolean isAuto(){
@@ -25,7 +26,7 @@ public abstract class TeleOp extends RobotBaseOp {
         TriggerHeld driverLeft = new TriggerHeld(driver, GamepadKeys.Trigger.LEFT_TRIGGER);
         driverLeft.whenActive(new StartAutoIntake(), true);
         driverLeft.whenInactive(new StopAutoIntake(), true);
-        driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed((new InstantCommand(this::toggleAutoShoot)));
+        driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(new AutoShoot());
     }
 
     protected void bindOperatorControls() {
@@ -41,8 +42,8 @@ public abstract class TeleOp extends RobotBaseOp {
         operator.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(new InstantCommand(shooter::rpmDown));
         operator.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER).whenPressed(new InstantCommand(shooter::toggleRpm, shooter));
         operator.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenPressed(new InstantCommand(transfer::togglePollenBlocker));
-
-        operator.getGamepadButton(GamepadKeys.Button.B).whenPressed(new InstantCommand(transfer::setCrashBarStart, transfer));//just for sizing
+        operator.getGamepadButton(GamepadKeys.Button.Y).whenPressed(new InstantCommand(turret::plusOperatorTweak, turret));
+        operator.getGamepadButton(GamepadKeys.Button.A).whenPressed(new InstantCommand(turret::minusOperatorTweak, turret));
         CommandScheduler.getInstance().setDefaultCommand(transfer, transfer.new HumanInputs(operator));
     }
 }

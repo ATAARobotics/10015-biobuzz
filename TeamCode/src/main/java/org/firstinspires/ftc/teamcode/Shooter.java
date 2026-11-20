@@ -16,7 +16,7 @@ import java.util.LinkedList;
 
 @Configurable
 public class Shooter extends SubsystemBase {
-    public static int dataPoints = 30;
+    public static int DATA_POINTS = 30;
 
     class VelocityData {
         public double time;
@@ -32,9 +32,9 @@ public class Shooter extends SubsystemBase {
     SimpleMotorFeedforward rpmFeedforward;
 
     public static double RPM_DROP = 150.0;
-    public static double FF = 0.0002; //November 15 2026
+    public static double FF = 0.00033; //November 16 2026
     public static double KS = 0.1;
-    public static double P = 0.0011; //November 8 2026
+    public static double P = 0.0014; //November 16 2026
     public static double I = 0.00012; //November 8 2026
     public static double D = 0.0;
     public static double AVERAGE_EXPONENT = 1.2;
@@ -45,7 +45,8 @@ public class Shooter extends SubsystemBase {
     MotorEx motor;
     MotorEx motor2;
     double targetRpm = 0.0;
-    public static double SHOOT_RPM = 2600;
+    double averageRpm = 0.0;
+    public static double SHOOT_RPM = 2400; // nov 16
     private boolean shooting = false;
     double operatorTweak = 0;
     int shotCounter = 0;
@@ -107,21 +108,22 @@ public class Shooter extends SubsystemBase {
             return false;
         }
 
+        return Math.abs(targetRpm - averageRpm) <= RPM_TOLERANCE;
+	/*	
         double measuredRpm = recentVelocity.getLast().velocity;
-
         return Math.abs(targetRpm - measuredRpm) <= RPM_TOLERANCE;
+	*/
     }
 
     @Override
     public void periodic() {
         rpmController.setPID(P, I, D);
         rpmFeedforward = new SimpleMotorFeedforward(0.0, FF);
-        //telem.logBoth("feedforward", FF);
 
         double v = motor.getVelocity() / 28 * 60; //this gives us rpm
         double time = timeSinceStart.elapsedTime();
         recentVelocity.addLast(new VelocityData(time, v)); //recent rpm
-        while (recentVelocity.size() > dataPoints) {
+        while (recentVelocity.size() > DATA_POINTS) {
             recentVelocity.removeFirst();
         }
         double total = 0.0;
@@ -133,6 +135,9 @@ public class Shooter extends SubsystemBase {
             amount *= AVERAGE_EXPONENT; //1.0 is equal to normal average, more than that
             //creates an exponential graph
         }
+
+	averageRpm = total / totalAmount;
+	
         rpmHistory.add(recentVelocity.getLast().velocity);
         while (rpmHistory.size() > MAX_SAMPLES) {
             rpmHistory.removeFirst();
@@ -174,8 +179,9 @@ public class Shooter extends SubsystemBase {
             motor.set(motorPower);
 
             telem.log("shooter-motorPower", motorPower);
-            telem.logBoth("RPM", v);
-            telem.logBoth("targetRpm", targetRpm);
+            telem.log("shooter-rpm-instant", v);
+            telem.log("shooter-rpm-average", averageRpm);
+            telem.log("shooter-rpm-target", targetRpm);
         }
     }
 }
