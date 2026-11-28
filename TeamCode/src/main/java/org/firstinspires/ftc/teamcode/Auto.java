@@ -40,7 +40,6 @@ public abstract class Auto extends RobotBaseOp {
     //boolean pushToPark = false;
     boolean doubleCheck = true;
     //boolean basicNearAuto = false;
-    boolean pushIntoZone = false;
     //TODO:startposition
     private final Pose startUp = p.of(23.5 + xOffset, yOffset, 90);//Starting Pose for side where hive is tipped up p.s. sidelength of a tile on the edge is 23.5inch
     //private final Pose startMeet1 = p.of(19 - xOffset, 39 - yOffset, 0); //starting position up side
@@ -61,10 +60,11 @@ public abstract class Auto extends RobotBaseOp {
     private final Pose doubleCheckPartner = p.of(53+  xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
     private final Pose shootNear = p.of(23.5 + xOffset, yOffset+3, 90); //general shooting position up side
     //private final Pose shootFar = p.of(58,118,270);//Shoot at the far side
-    private final Pose shootOtherBasket = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270); //shoot on the down side
+    //private final Pose shootOtherBasket = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270); //shoot on the down side
     //private final Pose shootFarControlPoint = p.of(32.1,135.8,270); // control point when driving from garden to far shoot
     private final Pose checkAprilTag = p.of(72-xOffset, 127, 90); //waiting to see april tag (to know if hive has tipped)
-    private final Pose generalShootingPositionFar = p.of(60.96, 125, 270); //shooting position down side
+    //private final Pose shootFar = p.of(60.96, 125, 270); old coordiantes for shootfar
+    private final Pose shootFar = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270);
     //TODO:park
     private final Pose park = p.of(13.0, 115.3, 270); //park down side TODO: parkMeet1 and parkFar can be the same?
     //private final Pose parkMeet1 = p.of(9.65+8, 117.57, 0); //parking position from down side //TODO: parkMeet1 and parkFar can be the same?
@@ -99,6 +99,15 @@ public abstract class Auto extends RobotBaseOp {
         }
         public boolean isFinished(){
             return tipDetector.tip() == target;
+        }
+    }
+    class PushTimer extends CommandBase {
+        double timeTarget;
+        public PushTimer(double target) {
+            this.timeTarget = target;
+        }
+        public boolean isFinished(){
+            return timeTarget <= time;
         }
     }
     private Path goToNearShoot(){
@@ -140,14 +149,13 @@ public abstract class Auto extends RobotBaseOp {
 
 
     private Path doubleChecktoShootFar(){
-        return line(doubleCheckPartner, shootOtherBasket).linear(doubleCheckPartner, shootOtherBasket);
+        return line(doubleCheckPartner, shootFar).linear(doubleCheckPartner, shootFar);
     }
 
 
     private Path shootFarToPush(){
-        Pose controlPointParkMeet1 = p.of(47.23, 3.08, 0); //control point for parking from down side
-        Pose controlPointParkMeet2 = p.of(4.38, 23.19, 0);
-        return curve(shootOtherBasket, controlPointParkMeet1,controlPointParkMeet2, park).linear(shootOtherBasket, park);
+       Pose controlPointShootFarToPush = p.of(34.71, 55.86, 270);
+       return curve(shootFar, controlPointShootFarToPush, prepareToBumpPartner).linear(shootFar, prepareToBumpPartner);
     }
 
 
@@ -169,11 +177,13 @@ public abstract class Auto extends RobotBaseOp {
 
 
     private Path aprilTagToshootPreloads(){
-        return line(checkAprilTag, generalShootingPositionFar).linear(checkAprilTag,generalShootingPositionFar);
+        return line(checkAprilTag, shootFar).linear(checkAprilTag,shootFar);
     }
-    private Path shootPreloadsToPark(){
-        return line(generalShootingPositionFar, park).linear(generalShootingPositionFar,park);
+    /*private Path shootPreloadsToPark(){
+        return line(shootFar, park).linear(shootFar,park);
     }
+     */
+
     private Command autoRoutineUp() {
         SequentialCommandGroup auto = new SequentialCommandGroup();
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
@@ -199,28 +209,20 @@ public abstract class Auto extends RobotBaseOp {
                 //new WaitForTip(TipDetector.TippedSide.SCORING),
                 new AutoShoot(),
                 new Delay(0.5),
-                new FollowPathCommand(drive.follower, shootFarToPush())
+                new FollowPathCommand(drive.follower, shootFarToPush()),
+                new PushTimer(25),
+                new FollowPathCommand(drive.follower, pushToPark()),
         );
         SequentialCommandGroup notTipped = new SequentialCommandGroup();
         notTipped.addCommands(
                 new FollowPathCommand(drive.follower, doubleCheckToShootNear()),
                 new AutoShoot(),
-                new Delay(0.5)
+                new Delay(0.5),
+                new FollowPathCommand(drive.follower, shootNearToPreparePush()),
+                new FollowPathCommand(drive.follower, pushPartner()),
+                new PushTimer(25),
+                new FollowPathCommand(drive.follower, pushToPark())
         );
-
-
-        if(pushIntoZone){
-            notTipped.addCommands(
-                    new FollowPathCommand(drive.follower, shootNearToPreparePush()),
-                    new FollowPathCommand(drive.follower, pushPartner()),
-                    new FollowPathCommand(drive.follower, pushToPark())
-            );
-        }
-        else{
-            notTipped.addCommands(
-                    new FollowPathCommand(drive.follower, shootNearToPark())
-            );
-        }
         auto.addCommands(
                 new ConditionalCommand(tipped, notTipped, () -> {return (tipDetector.tip() == TipDetector.TippedSide.UNKNOWN);})
         );
@@ -251,7 +253,13 @@ public abstract class Auto extends RobotBaseOp {
         autoDown.addCommands(new WaitForTip(target).withTimeout(20000));
         autoDown.addCommands(new FollowPathCommand(drive.follower, aprilTagToshootPreloads()));
         autoDown.addCommands(new AutoShoot());
-        autoDown.addCommands(new FollowPathCommand(drive.follower, shootPreloadsToPark()));
+        autoDown.addCommands(new PushTimer(25));
+        autoDown.addCommands(new FollowPathCommand(drive.follower, shootFarToPush()));
+        autoDown.addCommands(new FollowPathCommand(drive.follower, pushToPark()));
+
+
+
+       // autoDown.addCommands(new FollowPathCommand(drive.follower, shootPreloadsToPark()));
 
 
         return autoDown;
@@ -320,12 +328,6 @@ public abstract class Auto extends RobotBaseOp {
 
 
    */
-        if(operator.wasJustPressed(GamepadKeys.Button.DPAD_DOWN)){
-            pushIntoZone = true;
-        }
-        if(operator.wasJustPressed(GamepadKeys.Button.A)){
-            pushIntoZone = false;
-        }
         if (operator.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)){
             doubleCheck = true;
         }
@@ -337,7 +339,6 @@ public abstract class Auto extends RobotBaseOp {
         //  telemetry.addData("Don't shoot on the other side (when upside) \n Dpad up to turn on, b to turn off", noFarSide);
         // telemetry.addData("Push partner. DPAD DOWN to enable, A to disable", pushToPark);
         //   telemetry.addData("Meet 1 with partner. DPAD LEFT to enable, Y to disable.", doubleCheck);
-        telemetry.addData("Meet 1 Push partner. DPAD DOWN to enable, A to disable", pushIntoZone);
 
 
         telemetry.update();
