@@ -42,8 +42,8 @@ import java.util.List;
 public abstract class RobotBaseOp extends OpMode {
     double xOffset = 8.124;
     double yOffset = 8.649;
-    public static double TARGET_X = 57.0; // Nov 18
-    public static double TARGET_Y_UPSIDE = 52.17; //Nov 18
+    public static double TARGET_X = 58.2;
+    public static double TARGET_Y_UPSIDE = 61.5;//Nov 23
     public static double TARGET_Y_DOWNSIDE;
     double ROBOT_CENTER_TO_TURRET = 6.07;
     public double turretX;
@@ -72,7 +72,7 @@ public abstract class RobotBaseOp extends OpMode {
     public enum StartZone {UP, DOWN}
     public enum Alliance {RED, BLUE}
     public abstract Alliance getAlliance();
-    public enum ShootState{WAIT_SHOOT, SHOOT, REJECT, DONE}
+    public enum ShootState{WAIT_SHOOT, SPIN_UP, SHOOT, REJECT, DONE}
     public AutoShoot shooting = null;
     public static double POLLEN_P = 0.0013;
     public static double POLLEN_I = 0;
@@ -81,8 +81,8 @@ public abstract class RobotBaseOp extends OpMode {
     public static double REJECT_SECONDS = 0.30;
     private final PIDController pollenTurnPID = new PIDController(POLLEN_P, POLLEN_I, POLLEN_D);
     Servo indicatorLight;
-    double RED = 0.28;
-    double GREEN = 0.5;
+    public static double GREEN = 0.5;
+
     AprilTagProcessor tags;
     TipDetector tipDetector;
     Alliance alliance;
@@ -103,35 +103,40 @@ public abstract class RobotBaseOp extends OpMode {
 
     @Override
     public void init() {
+
         telem =  new HyperTelemetry(telemetry);
         driver = new GamepadEx(gamepad1);
         operator = new GamepadEx(gamepad2);
 
-        tags = new AprilTagProcessor.Builder().build();
+
 
         drive = new Drive(hardwareMap, isRedAlliance(), isAuto(), telem);
-        portal = new VisionPortal.Builder()
+        if (isAuto()){
+            tags = new AprilTagProcessor.Builder().build();
+            portal = new VisionPortal.Builder()
                 .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
                 .addProcessor(tags)
                 .build();
+        } else{
+            tags = null;
+        }
         tipDetector = new TipDetector(tags, telem, getAlliance(),drive);
         shooter = new Shooter(hardwareMap, telem);
         transfer = new Transfer(hardwareMap, telem);
         turret = new Turret(hardwareMap, telem, drive, isAuto());
 
-
+        indicatorLight = hardwareMap.get(Servo.class, "indicator");//port 2 expansion
         battery = hardwareMap.voltageSensor.get("Control Hub");
-	//        indicatorLight = hardwareMap.get(Servo.class, "indicator");
 
         // (Do not remove this, we absolutely have problems without cancelling this)
         // Cancel all previous commands
         CommandScheduler.getInstance().reset();
 
-	CommandScheduler.getInstance().registerSubsystem(drive);
-    CommandScheduler.getInstance().registerSubsystem(transfer);
-    CommandScheduler.getInstance().registerSubsystem(tipDetector);
-    CommandScheduler.getInstance().registerSubsystem(shooter);
-    CommandScheduler.getInstance().registerSubsystem(turret);
+        CommandScheduler.getInstance().registerSubsystem(drive);
+        CommandScheduler.getInstance().registerSubsystem(transfer);
+        CommandScheduler.getInstance().registerSubsystem(tipDetector);
+        CommandScheduler.getInstance().registerSubsystem(shooter);
+        CommandScheduler.getInstance().registerSubsystem(turret);
 
         // set up controls
         bindOperatorControls();
@@ -145,34 +150,31 @@ public abstract class RobotBaseOp extends OpMode {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
         loops = 0;
-	runtime = new Timing.Stopwatch(TimeUnit.MILLISECONDS);
+        runtime = new Timing.Stopwatch(TimeUnit.MILLISECONDS);
 
-	// camera and vision setup
-
-
-	/*pollenDetector = new PollenDetector();
+        // camera and vision setup
 
 
-            portal = new VisionPortal.Builder()
-                    .addProcessor(pollenDetector)
-                    .setCameraResolution(new Size(640, 480))
-                    .setCamera(
-                            hardwareMap.get(
-                                    WebcamName.class,
-                                    "Webcam 1"))
-                    .build();*/
-
-            telemetry.setMsTransmissionInterval(100);   // Speed up telemetry updates for debugging.
-            telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE);
+        /*pollenDetector = new PollenDetector();
 
 
+          portal = new VisionPortal.Builder()
+          .addProcessor(pollenDetector)
+          .setCameraResolution(new Size(640, 480))
+          .setCamera(
+          hardwareMap.get(
+          WebcamName.class,
+          "Webcam 1"))
+          .build();*/
 
-        }
+        telemetry.setMsTransmissionInterval(20);   // Speed up telemetry updates for debugging.
+        telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE);
+    }
 
 
     protected void readSensors() {
         drive.readSensors(time);
-	transfer.readSensors(time);
+        transfer.readSensors(time);
     }
 
     protected void readControls() {
@@ -188,44 +190,52 @@ public abstract class RobotBaseOp extends OpMode {
     }
 
     protected void logTelemetry() {
-        //telem.log("elapsed", runtime.seconds());
+        telem.log("elapsed", runtime.elapsedTime());
         telem.log("time", time);
         telem.log("battery", battery.getVoltage());
         telem.log("alliance", getAlliance());
-        telem.logBoth("X:", drive.currentPosition.getX(DistanceUnit.INCH));
-        telem.logBoth("Y:", drive.currentPosition.getY(DistanceUnit.INCH));
-        telem.logBoth("Heading:", drive.currentPosition.getHeading(AngleUnit.DEGREES));
-        telem.logBoth("Operator rpm tweak:", shooter.operatorTweak);
-        telem.logBoth("Operator turret tweak: ", turret.operatorOffset);
-        telem.logBoth("Auto Aim:", turretAutoAim);
+        telem.logBoth("X", drive.currentPosition.getX(DistanceUnit.INCH));
+        telem.logBoth("Y", drive.currentPosition.getY(DistanceUnit.INCH));
+        telem.logBoth("heading", drive.currentPosition.getHeading(AngleUnit.DEGREES));
+        telem.logBoth("Operator rpm tweak", shooter.operatorTweak);
+        telem.logBoth("Operator turret tweak", turret.operatorOffset);
+        telem.logBoth("Auto Aim", turretAutoAim);
 
-	double seconds = runtime.deltaTime() / 1000.0;
+        double seconds = runtime.elapsedTime() / 1000.0;
         double fps = loops / seconds;
-	telem.logBoth("fps", fps);
-        telem.update();
+        telem.logBoth("fps", fps);
     }
 
     @Override
     public void start() {
-        //runtime.reset();
         // This is right above the loading zone for blue, touching the wall. Red is below the loading zone. Both face the hive.
         //drive.setPosition(new Pose2D(DistanceUnit.INCH, isRedAlliance() ? drive.blueXToRedX(141 - yOffset): 141 - yOffset,
-              //  isRedAlliance() ? drive.blueYToRedY(47 + xOffset):47 + xOffset,
-              // AngleUnit.DEGREES, isRedAlliance() ? drive.blueHeadingToRedHeading(180) :180));
+        //  isRedAlliance() ? drive.blueYToRedY(47 + xOffset):47 + xOffset,
+        // AngleUnit.DEGREES, isRedAlliance() ? drive.blueHeadingToRedHeading(180) :180));
 
         if(OpmodeStorage.autoRan==true){
-            drive.follower.setPose(OpmodeStorage.autonomousEndPose);
+            if( !OpmodeStorage.panicMode){
+                drive.follower.setPose(OpmodeStorage.autonomousEndPose);
+            }
         }
         else{
-            if (!isAuto()) {
-            drive.follower.setPose(new Pose( 47.5 + xOffset, yOffset, Math.toRadians(90)));
+            if (!isAuto() &&  !OpmodeStorage.panicMode) {
+                drive.follower.setPose(new Pose( 47.5 + xOffset, yOffset, Math.toRadians(90)));
             }
+        }
+        if (OpmodeStorage.panicMode){
+            double x = drive.getPosition().getX(DistanceUnit.INCH);
+            double y = drive.getPosition().getY(DistanceUnit.INCH);
+            double heading = drive.getPosition().getHeading(AngleUnit.RADIANS);
+
+            drive.follower.setPose(new Pose(0, 0, Math.toRadians(90)));
         }
         drive.follower.update();
         loops = 0;
-	runtime.start();
-    turret.start();
-	//  shooter.start();
+       // runtime.reset();
+        runtime.start();
+        turret.start();
+        //  shooter.start();
     }
 
     @Override
@@ -238,7 +248,7 @@ public abstract class RobotBaseOp extends OpMode {
         }
         @Override
         public void execute() {
-	    // todo: move to method in Transfer
+            // todo: move to method in Transfer
             transfer.setCrashBarPollen();
             transfer.pollenBlocked();
             transfer.runIntake();
@@ -260,7 +270,7 @@ public abstract class RobotBaseOp extends OpMode {
         }
         @Override
         public void execute(){
-	    // todo: move to method in Transfer
+            // todo: move to method in Transfer
             transfer.stopIntake();
             transfer.stopTransfer();
             transfer.pollenBlocked();
@@ -274,7 +284,8 @@ public abstract class RobotBaseOp extends OpMode {
         private ShootState state;
         private final ElapsedTime feedTimer = new ElapsedTime();
         private final ElapsedTime rejectTimer = new ElapsedTime();
-	
+        private final ElapsedTime shootTimer = new ElapsedTime();
+       
         public AutoShoot() {
             addRequirements(shooter);
             addRequirements(transfer);
@@ -282,68 +293,143 @@ public abstract class RobotBaseOp extends OpMode {
         }
         @Override
         public void initialize(){
-        state = ShootState.WAIT_SHOOT;
-	    transfer.idle();
-	    shooter.setRpm();
-        if (!isAuto()) {
-            if (turretAutoAim) {
+            shootTimer.reset();
+            state = ShootState.WAIT_SHOOT;
+            transfer.idle();
+            shooter.setRpm();
+            if (turretAutoAim || isAuto()) {
                 turret.faceFieldAngle(geometricTargetHeading);
             }
-        } else{
-            turret.faceRobotAngle(0);
-        }
         }
         @Override
         public void execute() {
-                if (turretAutoAim) {
-                    turret.faceFieldAngle(geometricTargetHeading);
+            if (turretAutoAim) {
+                turret.faceFieldAngle(geometricTargetHeading);
+            }
+            switch (state) {
+            case WAIT_SHOOT:
+                if (readyToShoot() || driver.wasJustPressed(GamepadKeys.Button.RIGHT_BUMPER)|| shootTimer.seconds() > 1.5) {
+                    transfer.shoot();
+                    feedTimer.reset();
+                    state = ShootState.SHOOT;
                 }
-	    switch (state) {
-	    case WAIT_SHOOT:
-                if (readyToShoot() || driver.wasJustPressed(GamepadKeys.Button.RIGHT_BUMPER)) {
-		    transfer.shoot();
-		    feedTimer.reset();
-		    state = ShootState.SHOOT;
-                }
-		break;
+                break;
 
-	    case SHOOT:
+            case SHOOT:
                 if (feedTimer.seconds() >= SHOOT_FEED_SECONDS) {
                     state = ShootState.REJECT;
-		    transfer.reverseTransfer();
-		    rejectTimer.reset();
+                    transfer.reverseTransfer();
+                    rejectTimer.reset();
                 }
-		break;
+                break;
 
-	    case REJECT:
-		if (rejectTimer.seconds() >= REJECT_SECONDS) {
-		    state = ShootState.DONE;
-		    stopEverything();
-		}
-		break;
+            case REJECT:
+                if (rejectTimer.seconds() >= REJECT_SECONDS) {
+                    state = ShootState.DONE;
+                    stopEverything();
+                }
+                break;
 
-	    case DONE:
-		break;
-	    }
+            case DONE:
+                break;
+            }
         }
         public void userCancel(){
             state = ShootState.DONE;
             stopEverything();
         }
 
-       @Override
+        @Override
         public boolean isFinished(){
             return state == ShootState.DONE;
         }
         public void stopEverything(){
-	    shooter.stopRpm();
-	    turret.faceRobotAngle(-90.0);
-	    transfer.idle();
+            shooter.stopRpm();
+            if (turretAutoAim) {
+                turret.faceRobotAngle(-90.0);
+            }
+            transfer.idle();
         }
 
         @Override
         public void end(boolean interrupted) {
-            //    stopEverything();
+            stopEverything();
+        }
+    }
+    public class TeleShoot extends CommandBase{
+        private ShootState state;
+        private final ElapsedTime feedTimer = new ElapsedTime();
+        private final ElapsedTime rejectTimer = new ElapsedTime();
+        private final ElapsedTime shootTimer = new ElapsedTime();
+        public TeleShoot() {
+            addRequirements(shooter);
+            addRequirements(transfer);
+            addRequirements(turret);
+        }
+        @Override
+        public void initialize(){
+            state = ShootState.SPIN_UP;
+            shootTimer.reset();
+            transfer.idle();
+            shooter.setRpm();
+            if (turretAutoAim) {
+                turret.faceFieldAngle(geometricTargetHeading);
+            }
+        }
+        @Override
+        public void execute() {
+            if (turretAutoAim) {
+                turret.faceFieldAngle(geometricTargetHeading);
+            }
+            switch (state) {
+                case SPIN_UP:
+                    if (driver.wasJustPressed(GamepadKeys.Button.RIGHT_BUMPER)) {
+                        state = ShootState.WAIT_SHOOT;
+                    }
+                    break;
+
+                case WAIT_SHOOT:
+                    if (readyToShoot() || driver.wasJustPressed(GamepadKeys.Button.RIGHT_BUMPER)) {
+                        transfer.shoot();
+                        state = ShootState.SHOOT;
+                        feedTimer.reset();
+                    }
+                    break;
+
+                case SHOOT:
+                    if (feedTimer.seconds() >= SHOOT_FEED_SECONDS) {
+                        state = ShootState.REJECT;
+                        transfer.reverseTransfer();
+                        rejectTimer.reset();
+                    }
+                    break;
+
+                case REJECT:
+                    if (rejectTimer.seconds() >= REJECT_SECONDS) {
+                        state = ShootState.DONE;
+                        stopEverything();
+                    }
+                    break;
+
+                case DONE:
+                    break;
+            }
+        }
+        @Override
+        public boolean isFinished(){
+            return state == ShootState.DONE;
+        }
+        public void stopEverything(){
+            shooter.stopRpm();
+            if (turretAutoAim) {
+                turret.faceRobotAngle(-90.0);
+            }
+            transfer.idle();
+        }
+
+        @Override
+        public void end(boolean interrupted) {
+            stopEverything();
         }
     }
     public void toggleAutoAim(){
@@ -376,6 +462,9 @@ public abstract class RobotBaseOp extends OpMode {
 
     @Override
     public void loop() {
+        if(OpmodeStorage.panicMode){
+            telem.logDrivers("PANIC", 1);
+        }
 
 
         loops++;
@@ -397,16 +486,26 @@ public abstract class RobotBaseOp extends OpMode {
 
         turretX = robotX - (ROBOT_CENTER_TO_TURRET * Math.cos(Math.toRadians(robotHeading)));
         turretY = robotY - (ROBOT_CENTER_TO_TURRET * Math.sin(Math.toRadians(robotHeading)));
+        telem.log("turret-x", turretX);
+        telem.log("turret-y", turretY);
 
         geometricTargetHeading = Math.toDegrees(Math.atan2(targetY - turretY, TARGET_X - turretX));
+        telem.log("turret-raw-target", geometricTargetHeading);
+        turret.faceFieldAngle(geometricTargetHeading);
 
+        double distanceFromTargetX = TARGET_X - turretX;
+        double distanceFromTargetY = targetY - turretY;
+        double distanceFromTarget = Math.sqrt(Math.pow(distanceFromTargetX, 2) + Math.pow(distanceFromTargetY, 2));
+        telem.logBoth("distance-from-target", distanceFromTarget);
 
-
-        // subsystems can log things
-	logTelemetry();
-
-	// let the command scheduler do stuff
+        // let the command scheduler do stuff
         CommandScheduler.getInstance().run();
+
+        // subsystems can log things (.update() must run after
+        // CommandScheduler::run so that anything logged in subsystems
+        // is emitted)
+        logTelemetry();
+        telem.update();
     }
 
     @Override

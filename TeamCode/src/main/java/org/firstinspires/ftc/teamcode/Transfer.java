@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.seattlesolvers.solverslib.command.CommandBase;
@@ -9,6 +10,8 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
+
+import java.util.LinkedList;
 
 @Configurable
 public class Transfer extends SubsystemBase {
@@ -22,8 +25,8 @@ public class Transfer extends SubsystemBase {
     // adjusted november 17
     public static double TRANSFER_TIME = 1.0;  // seconds
     public static double RAMP_START = 0.70;
-    public static double MIN_TRANSFER = 0.66;
-    public static double MAX_TRANSFER = 1.0;
+    public static double MIN_TRANSFER = 0.6;
+    public static double MAX_TRANSFER = 0.6;
     
     public enum IntakeMode {IDLE, IN, OUT}
     public enum TransferMode {IDLE, SHOOT, REJECT}
@@ -55,19 +58,28 @@ public class Transfer extends SubsystemBase {
     private final double crashTwoNectar = 0.15;
     private final double crashOnePollen = 1;
     private final double crashTwoPollen = 0;
+    AnalogInput beamBreak;
+    double beamBreakVoltage;
+    public static double BEAM_BLOCKED_VOLTS = 1;
+    boolean blocked;
+    int blockedSamples = 0;
+    int clearSamples = 0;
+    int DEBOUNCE_SAMPLES = 3;
+    boolean magazineFull = false;
 
     public Transfer(HardwareMap hardwareMap, HyperTelemetry telem) {
         this.telem = telem;
-         intakeMotor = new MotorEx(hardwareMap, "intake");//port 0 expansion
-         intakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-           transferMotor = new MotorEx(hardwareMap, "transfer");//port 1 expansion
-            transferMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        intakeMotor = new MotorEx(hardwareMap, "intake");//port 0 expansion
+        intakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        transferMotor = new MotorEx(hardwareMap, "transfer");//port 1 expansion
+        transferMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
         // magazineServo = hardwareMap.get(Servo.class, "magazine"); Commented out bc we don't need until next comp
-          pollenBlocker = hardwareMap.get(Servo.class, "pollenBlocker"); // port 5 control hub
+        pollenBlocker = hardwareMap.get(Servo.class, "pollenBlocker"); // port 5 control hub
         //nectarBlocker = hardwareMap.get(Servo.class, "nectarBlocker"); Commented out bc we don't need until next comp
-        crashBarServo1 = hardwareMap.get(Servo.class, "crashBar1");
-        crashBarServo2 = hardwareMap.get(Servo.class, "crashBar2");
-        // beam break is analog 0 control hub
+        crashBarServo1 = hardwareMap.get(Servo.class, "crashBar1");// 0 on control
+        crashBarServo2 = hardwareMap.get(Servo.class, "crashBar2");//five on expansion
+        beamBreak = hardwareMap.analogInput.get("beam_break"); // beam break is analog 3 control hub
+
     }
 
     public void readSensors(double time) {
@@ -149,11 +161,34 @@ public class Transfer extends SubsystemBase {
         stopIntake();
         pollenBlocked();
     }
+    public void updateBeamBreak(){
+        beamBreakVoltage = (beamBreak.getVoltage());
+        blocked = beamBreakVoltage < BEAM_BLOCKED_VOLTS;
+        if (blocked){
+            blockedSamples ++;
+            clearSamples = 0;
+            if (blockedSamples > DEBOUNCE_SAMPLES){
+                magazineFull = true;
+            }
+        }
+        else{
+            clearSamples ++;
+            blockedSamples = 0;
+            if(clearSamples > DEBOUNCE_SAMPLES) {
+                magazineFull = false;
+            }
+
+        }
+    }
+    public boolean isMagazineFull(){
+        return magazineFull;
+    }
     
 
     // set motors and servos properly in here (only)
     @Override
     public void periodic() {
+        updateBeamBreak();
         // shot-blocker servo
         if (shooting) {
             pollenBlocker.setPosition(POLLEN_SHOOT);
@@ -198,9 +233,12 @@ public class Transfer extends SubsystemBase {
             transferPower = -MIN_TRANSFER;
             break;
         }
-        telem.log("transfer-power", transferPower);
         transferMotor.set(transferPower);
 
+        if (intakeMode == IntakeMode.IN && isMagazineFull()){
+            crashMode = CrashBarMode.NOTHING;
+
+        }
         // crash-bar servos. IMPORTANT: the two values should sum to 1!
         switch (crashMode) {
         case START:
@@ -220,25 +258,11 @@ public class Transfer extends SubsystemBase {
             crashBarServo2.setPosition(crashTwoNothing);
             break;
         }
-    }
 
-    public class HumanInputs extends CommandBase {
-        GamepadEx operator;
-
-        public HumanInputs(GamepadEx operator) {
-            this.operator = operator;
-            addRequirements(Transfer.this);
-        }
-
-        @Override
-        public void execute() {
-          /* if (operator.getLeftY() > 0.1){
-                runIntake();
-            } else if (operator.getLeftY() < -0.1){
-                reverseIntake();
-            } else{
-                 stopIntake();
-             }*/
-        }
+        // telem last
+        telem.log("transfer-power", transferPower);
+        telem.log("transfer-beambreak", beamBreakVoltage);
+        telem.log("transfer-full", blocked);
+        telem.log("crash-bar-mode", crashMode);
     }
 }

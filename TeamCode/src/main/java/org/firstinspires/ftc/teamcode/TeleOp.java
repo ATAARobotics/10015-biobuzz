@@ -26,7 +26,7 @@ public abstract class TeleOp extends RobotBaseOp {
         TriggerHeld driverLeft = new TriggerHeld(driver, GamepadKeys.Trigger.LEFT_TRIGGER);
         driverLeft.whenActive(new StartAutoIntake(), true);
         driverLeft.whenInactive(new StopAutoIntake(), true);
-        driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenPressed(new AutoShoot());
+        driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenPressed(new TeleShoot());
     }
 
     protected void bindOperatorControls() {
@@ -46,6 +46,7 @@ public abstract class TeleOp extends RobotBaseOp {
         operator.getGamepadButton(GamepadKeys.Button.B).whenPressed(new InstantCommand(() -> {turret.faceRobotAngle(-90);}));
         operator.getGamepadButton(GamepadKeys.Button.Y).whenPressed(new InstantCommand(() -> {turret.faceRobotAngle(0);}));
         operator.getGamepadButton(GamepadKeys.Button.X).whenPressed(new InstantCommand(() -> {turret.faceRobotAngle(90);}));
-        CommandScheduler.getInstance().setDefaultCommand(transfer, transfer.new HumanInputs(operator));
+        operator.getGamepadButton(GamepadKeys.Button.RIGHT_STICK_BUTTON).whenPressed(new InstantCommand(() -> {transfer.stopTransfer(); transfer.stopIntake(); shooter.stopRpm(); turret.faceRobotAngle(90);}));
+        operator.getGamepadButton(GamepadKeys.Button.LEFT_STICK_BUTTON).whenPressed(new InstantCommand(turret::turretHardReset));
     }
 }
