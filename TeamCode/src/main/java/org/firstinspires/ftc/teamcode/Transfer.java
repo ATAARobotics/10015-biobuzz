@@ -69,7 +69,7 @@ public class Transfer extends SubsystemBase {
 
     public Transfer(HardwareMap hardwareMap, HyperTelemetry telem) {
         this.telem = telem;
-        intakeMotor = new MotorEx(hardwareMap, "intake");//port 0 expansion
+        intakeMotor = new SlewMotor(hardwareMap, "intake", 0.1);//port 0 expansion
         intakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
         transferMotor = new MotorEx(hardwareMap, "transfer");//port 1 expansion
         transferMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);

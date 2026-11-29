@@ -27,9 +27,9 @@ public class Turret extends SubsystemBase {
     double previousTicks = 32000;
     boolean turretReseting = false;
     public PIDController control;
-    public static double turretP = 0.006; //turret tuned nov 27
-    public static double turretI = 0.0;
-    public static double turretD = 0.0002;
+    public static double turretP = 0.0076; //turret tuned nov 28
+    public static double turretI = 0.035;
+    public static double turretD = 0.0001;
     public static double turretF = 0.1;
     public static double FRICTION_BOOST_THRESHOLD = 0.0001;
     public static double ALIGNMENT_TOLERANCE = 4.0; // degrees
@@ -70,9 +70,9 @@ public class Turret extends SubsystemBase {
 	return (Math.abs(error) < ALIGNMENT_TOLERANCE);
     }
     public void faceRobotAngle(double angle) {
-        double maxAngle = 90;
-        if (angle < -maxAngle) angle = -maxAngle;
-        if (angle > maxAngle) angle = maxAngle;
+        // we have asymmetric angles: left / positive is +90, right / negative can go 180 (or more)
+        if (angle < -180) angle = -180;
+        if (angle > 90) angle = 90;
         targetHeading = angle;
         // "set point" is always zero and we compute the error ourselves
         control.setSetPoint(0);
@@ -136,34 +136,30 @@ public class Turret extends SubsystemBase {
 
     @Override
     public void periodic(){
+        control.setPID(turretP, turretI, turretD);
+        ticksMoved = melonEncoder.getCurrentPosition();
+        encoderRevs = ticksMoved / TICKS_PER_REV;
+        turretAngle = START_ANGLE + encoderRevs * 360 * GEAR_RATIO;
+
         if (!turretReseting) {
-            control.setPID(turretP, turretI, turretD);
-            ticksMoved = melonEncoder.getCurrentPosition();
-            encoderRevs = ticksMoved / TICKS_PER_REV;
-            turretAngle = START_ANGLE + encoderRevs * 360 * GEAR_RATIO;
             error = targetHeading + operatorOffset - turretAngle;
             if (mode == Mode.Manual) {
+                // operator is in total control
                 servoPower = manualPower;
             } else {
                 servoPower = control.calculate(error);
+
+                // we just want a simple "static friction" style F and our
+                // setpoint is always 0 so the solverslib one doesn't do the
+                // right thing.
+                if (Math.abs(servoPower) > FRICTION_BOOST_THRESHOLD) {
+                    servoPower += Math.signum(servoPower) * turretF;
+                }
             }
-            // we just want a simple "static friction" style F and our
-            // setpoint is always 0 so the solverslib one doesn't do the
-            // right thing.
-            if (Math.abs(servoPower) > FRICTION_BOOST_THRESHOLD) {
-                servoPower += Math.signum(servoPower) * turretF;
-            }
-        }
-        else{
-           // turretBlocked();
+        } else {
+            turretBlocked();
         }
         
-        telem.log("turret-angle", turretAngle);
-        telem.log("turret-target", targetHeading);
-        telem.log("turret-error", error);
-        telem.log("turret-power", servoPower);
-        telem.log("turret-operator-offset", operatorOffset);
-
         if (overridePower != 0) servoPower = overridePower;
 
         // clamp powers between -1 and +1
@@ -173,12 +169,41 @@ public class Turret extends SubsystemBase {
         // additionally: if we're trying to move "the wrong way" past
         // a soft limit, stop it
         // we use positive servo power to move towards NEGATIVE angles
-	if (servoPower > 0.0 && turretAngle < -100) {
+	if (servoPower > 0.0 && turretAngle < -180) {
 	    servoPower = 0.0;
 	}
 	if (servoPower < 0.0 && turretAngle > 100) {
 	    servoPower = 0.0;
 	}
         turret.set(servoPower);
+
+        telem.log("turret-angle", turretAngle);
+        telem.log("turret-target", targetHeading);
+        telem.log("turret-error", error);
+        telem.log("turret-power", servoPower);
+        telem.log("turret-operator-offset", operatorOffset);
+
+    }
+
+    public class HumanInputs extends CommandBase {
+        GamepadEx operator;
+        public HumanInputs(GamepadEx operator) {
+            this.operator = operator;
+            addRequirements(Turret.this);
+        }
+
+        @Override
+        public void execute() {
+            manualPower = operator.getLeftX() / MANUAL_DIVISOR;
+            if (operator.isDown(GamepadKeys.Button.LEFT_STICK_BUTTON)){
+                mode = Mode.Manual;
+            }
+            else{
+                if (mode == Mode.Manual){
+                    mode = Mode.Auto;
+                    reset();
+                }
+            }
+        }
     }
 }

@@ -488,15 +488,17 @@ public abstract class RobotBaseOp extends OpMode {
             targetY = TARGET_Y_UPSIDE;
         }
 
-        turretX = robotX - (ROBOT_CENTER_TO_TURRET * Math.cos(Math.toRadians(robotHeading)));
-        turretY = robotY - (ROBOT_CENTER_TO_TURRET * Math.sin(Math.toRadians(robotHeading)));
-        telem.log("turret-x", turretX);
-        telem.log("turret-y", turretY);
-        telem.log("panic-mode", OpmodeStorage.panicMode);
+        if (turretAutoAim) {
+            turretX = robotX - (ROBOT_CENTER_TO_TURRET * Math.cos(Math.toRadians(robotHeading)));
+            turretY = robotY - (ROBOT_CENTER_TO_TURRET * Math.sin(Math.toRadians(robotHeading)));
+            telem.log("turret-x", turretX);
+            telem.log("turret-y", turretY);
+            telem.log("panic-mode", OpmodeStorage.panicMode);
 
-        geometricTargetHeading = Math.toDegrees(Math.atan2(targetY - turretY, TARGET_X - turretX));
-        telem.log("turret-raw-target", geometricTargetHeading);
-        turret.faceFieldAngle(geometricTargetHeading);
+            geometricTargetHeading = Math.toDegrees(Math.atan2(targetY - turretY, TARGET_X - turretX));
+            telem.log("turret-raw-target", geometricTargetHeading);
+            turret.faceFieldAngle(geometricTargetHeading);
+        }
 
         double distanceFromTargetX = TARGET_X - turretX;
         double distanceFromTargetY = targetY - turretY;
