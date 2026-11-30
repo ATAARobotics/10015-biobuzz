@@ -173,6 +173,7 @@ public abstract class RobotBaseOp extends OpMode {
 
 
     protected void readSensors() {
+        turret.readSensors(time);
         drive.readSensors(time);
         transfer.readSensors(time);
     }

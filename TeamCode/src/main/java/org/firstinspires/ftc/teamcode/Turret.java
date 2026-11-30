@@ -27,21 +27,32 @@ public class Turret extends SubsystemBase {
     double previousTicks = 32000;
     boolean turretReseting = false;
     public PIDController control;
-    public static double turretP = 0.0076; //turret tuned nov 28
-    public static double turretI = 0.035;
+    public static double turretP = 0.0053; //turret tuned nov 29
+    public static double turretI = 0.0;
     public static double turretD = 0.0001;
-    public static double turretF = 0.1;
+    public static double turretF = 0.123;
+
+    // from static / manual tests, looking at telemetry data:
+    // 0.10385 starts barely moving it from middle-ish
+    // 0.1154 starts barely moving it from different spot
+    // -0.1552 starts barely moving it from other-90
+
     public static double FRICTION_BOOST_THRESHOLD = 0.0001;
-    public static double ALIGNMENT_TOLERANCE = 4.0; // degrees
+    public static double ALIGNMENT_TOLERANCE = 4.0; // degrees (for "isReady")
     public static double MANUAL_DIVISOR = 15;
     public static double overridePower = 0.0;
+    public static double TOLERANCE = 0.75; // degrees
+    public static double DEBUG_TARGET = 0.0;
 
-    // fixme not static
-    public static double targetHeading = -90;
     double servoPower;
     double turretAngle;
+    double previousAngle;
+    double previousVelocity;
+    double turretVelocity;
+    double turretAcceleration;
     public static final double GEAR_RATIO = 0.4231;
     private static final double TICKS_PER_REV =  4096;
+    double time;
     double error;
     double ticksMoved;
     double encoderRevs;
@@ -73,39 +84,36 @@ public class Turret extends SubsystemBase {
         // we have asymmetric angles: left / positive is +90, right / negative can go 180 (or more)
         if (angle < -180) angle = -180;
         if (angle > 90) angle = 90;
-        targetHeading = angle;
-        // "set point" is always zero and we compute the error ourselves
-        control.setSetPoint(0);
+        double targetHeading = angle + operatorOffset;
+        control.setSetPoint(targetHeading);
     }
-    public static double wrapAngle(double angleError) {
-        angleError %= 360; // limit angle between -360 and +360
-        if (angleError > 180)
-            angleError -= 360;
-        else if (angleError <= -180)
-            angleError += 360;
-        return angleError;
-    }
+
     public void faceFieldAngle(double fieldAngleDeg) {
+        /*
         double robotHeading = drive.getPosition().getHeading(AngleUnit.DEGREES);
         double robotRelative = fieldAngleDeg - robotHeading;
-        //robotRelative = wrapAngle(robotRelative);
 
         // Reuse existing robot-relative method
         faceRobotAngle(robotRelative);
+        */
     }
+
     public void plusOperatorTweak(){
         operatorOffset += OPERATOR_INCREMENT;
     }
+
     public void minusOperatorTweak(){
         operatorOffset -= OPERATOR_INCREMENT;
     }
+
     public void reset() {
         turretAngle = START_ANGLE;
-        targetHeading = START_ANGLE;
+        control.setSetPoint(START_ANGLE);
         melonEncoder.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         melonEncoder.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
-    public void turretBlocked() {
+
+    public void turretAutomatedReset() {
         boolean blocked = !(ticksMoved < previousTicks);
         if (blocked){
             blockedSamples ++;
@@ -134,30 +142,56 @@ public class Turret extends SubsystemBase {
         servoPower = HARD_RESET_POWER;
     }
 
-    @Override
-    public void periodic(){
-        control.setPID(turretP, turretI, turretD);
+    // called from RobotBaseOp
+    public void readSensors(double time) {
+        double timeDiff = time - this.time;
+        this.time = time;
         ticksMoved = melonEncoder.getCurrentPosition();
         encoderRevs = ticksMoved / TICKS_PER_REV;
+        previousAngle = turretAngle;
         turretAngle = START_ANGLE + encoderRevs * 360 * GEAR_RATIO;
+        double angleDiff = turretAngle - previousAngle;
+        previousVelocity = turretVelocity;
+        if (timeDiff > 0.0) {
+            turretVelocity = angleDiff / timeDiff;
+        } else {
+            turretVelocity = 0.0;
+        }
+        double velocityDiff = turretVelocity - previousVelocity;
+        if (velocityDiff > 0.0) {
+            turretAcceleration = velocityDiff / timeDiff;
+        } else {
+            turretAcceleration = 0.0;
+        }
+    }
+
+    @Override
+    public void periodic(){
+        if (DEBUG_TARGET != 0.0) {
+            faceRobotAngle(DEBUG_TARGET);
+            DEBUG_TARGET = 0.0;
+        }
+        control.setPID(turretP, turretI, turretD);
+        ///control.setMinOutput(turretF);
+        control.setTolerance(TOLERANCE);
 
         if (!turretReseting) {
-            error = targetHeading + operatorOffset - turretAngle;
+            error = control.getSetPoint() - turretAngle;
             if (mode == Mode.Manual) {
                 // operator is in total control
                 servoPower = manualPower;
             } else {
-                servoPower = control.calculate(error);
+                servoPower = -control.calculate(turretAngle);
 
                 // we just want a simple "static friction" style F and our
                 // setpoint is always 0 so the solverslib one doesn't do the
                 // right thing.
-                if (Math.abs(servoPower) > FRICTION_BOOST_THRESHOLD) {
+                if (Math.abs(servoPower) > FRICTION_BOOST_THRESHOLD && !control.atSetPoint()) {
                     servoPower += Math.signum(servoPower) * turretF;
                 }
             }
         } else {
-            turretBlocked();
+            turretAutomatedReset();
         }
         
         if (overridePower != 0) servoPower = overridePower;
@@ -169,7 +203,7 @@ public class Turret extends SubsystemBase {
         // additionally: if we're trying to move "the wrong way" past
         // a soft limit, stop it
         // we use positive servo power to move towards NEGATIVE angles
-	if (servoPower > 0.0 && turretAngle < -180) {
+	if (servoPower > 0.0 && turretAngle < -190) {
 	    servoPower = 0.0;
 	}
 	if (servoPower < 0.0 && turretAngle > 100) {
@@ -178,10 +212,13 @@ public class Turret extends SubsystemBase {
         turret.set(servoPower);
 
         telem.log("turret-angle", turretAngle);
-        telem.log("turret-target", targetHeading);
+        //telem.log("turret-target", targetHeading);
+        telem.log("turret-target", control.getSetPoint());
         telem.log("turret-error", error);
         telem.log("turret-power", servoPower);
         telem.log("turret-operator-offset", operatorOffset);
+        telem.log("turret-velocity", turretVelocity);
+        telem.log("turret-accel", turretAcceleration);
 
     }
 

@@ -22,8 +22,8 @@ import com.pedropathing.controllers.Controller;
 
 @Configurable
 public class Drive extends SubsystemBase {
-    public static double MAX_SPEED = 0.7;
-    public static double TURBO_SPEED = 0.9;
+    public static double MAX_SPEED = 0.67;
+    public static double TURBO_SPEED = 1.0;
     boolean turbo = false;
     MecanumDrive drivebase;
     GoBildaPinpointDriver pinpoint;
@@ -70,10 +70,10 @@ public class Drive extends SubsystemBase {
         pinpoint.setOffsets(6.5131, 0.97, DistanceUnit.INCH); // Note: Y is forward, X is right.
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD); //These have to match what is in Constants
+				      GoBildaPinpointDriver.EncoderDirection.FORWARD); //These have to match what is in Constants
 
         follower = Constants.create(hardwareMap);
-      //  headingLock = Constants.foresightConfig.headingFeedback.get();
+	//  headingLock = Constants.foresightConfig.headingFeedback.get();
         headingLock = new PIDController(HEADING_P, HEADING_I, HEADING_D);
         pinpoint.resetPosAndIMU();
     }
@@ -130,8 +130,8 @@ public class Drive extends SubsystemBase {
         @Override
         public void execute() {
             // Run wheels in POV mode: use the Right stick to go forward & strafe, the Left stick to rotate left & right.
-                strafe = driver.getRightX();
-                forward = -driver.getRightY();
+	    strafe = driver.getRightX();
+	    forward = -driver.getRightY();
 
             if (Math.abs(driver.getLeftX()) > 0.1){
                 driverTurn = true;
@@ -161,23 +161,47 @@ public class Drive extends SubsystemBase {
         headingLock.kP = HEADING_P;
         headingLock.kD = HEADING_D;
         if (!driverTurn){
-           turn = 0;
+	    turn = 0;
         }
         DrivePowers powers = ManualDrive.fieldCentric(
-                forward,
-                -strafe,
-                -turn,
-                follower.pose().heading()
-        );
+						      forward,
+						      -strafe,
+						      -turn,
+						      follower.pose().heading()
+						      );
         if (driverTurn){
-             Math.toRadians(targetAngle = follower.pose().heading());
+	    // fixme uhhh, what is the toRadians() call doing here?
+	    Math.toRadians(targetAngle = follower.pose().heading());
         } else{
             powers = ManualDrive.headingLock(follower, headingLock, powers, targetAngle);
         }
-        ManualDrive.driveOrHold(follower, powers);
+	// currently we're not enabling holding of position since
+	// we've seen some weird stuff sometimes (could put this in
+	// "panic-mode only" if we wanted)
+	if (!isAuto) {
+	    if (false) {
+		ManualDrive.driveOrHold(follower, powers);
+	    } else {
+		// basically exactly what "driveOrHold" above does but
+		// without the "hold" part
+		double inputThreshold = 0.1; // ManualDrive.AUTO_HOLD_INPUT_THRESHOLD;
+		boolean inputActive = hasInput(powers, inputThreshold);
+		if (inputActive || follower.manual()) {
+		    follower.manual(powers);
+		}
+	    }
+	}
 
         drivebase.setMaxSpeed(turbo ? TURBO_SPEED: MAX_SPEED);
         follower.update();
         //drivebase.driveFieldCentric(strafe, forward, autoTurn, currentPosition.getHeading(AngleUnit.DEGREES), false);
+    }
+
+    // copied from PedroPathing because it's private
+    public static boolean hasInput(DrivePowers powers, double threshold) {
+        if (powers == null) return false;
+        return Math.abs(powers.forward()) > threshold
+	    || Math.abs(powers.strafe()) > threshold
+	    || Math.abs(powers.turn()) > threshold;
     }
 }
