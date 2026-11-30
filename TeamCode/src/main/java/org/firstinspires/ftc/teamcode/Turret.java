@@ -44,6 +44,12 @@ public class Turret extends SubsystemBase {
     public static double TOLERANCE = 0.75; // degrees
     public static double DEBUG_TARGET = 0.0;
 
+    // there is a weird physical issues around the middle...compensate in software!
+    public static double MIDDLE_RANGE = 20.0; // degrees
+    public static double MIDDLE_DISCOUNT = 0.04; // how much F to subtract
+    // todo for league meet: figure out an "F" value for every 5 degrees around the turret
+    // with a custom op-mode
+
     double servoPower;
     double turretAngle;
     double previousAngle;
@@ -76,6 +82,7 @@ public class Turret extends SubsystemBase {
 
     public void start(){
         mode = Mode.Auto;
+        control.setSetPoint(START_ANGLE);
     }
     public boolean isReady() {
 	return (Math.abs(error) < ALIGNMENT_TOLERANCE);
@@ -89,13 +96,11 @@ public class Turret extends SubsystemBase {
     }
 
     public void faceFieldAngle(double fieldAngleDeg) {
-        /*
         double robotHeading = drive.getPosition().getHeading(AngleUnit.DEGREES);
         double robotRelative = fieldAngleDeg - robotHeading;
 
         // Reuse existing robot-relative method
         faceRobotAngle(robotRelative);
-        */
     }
 
     public void plusOperatorTweak(){
@@ -187,7 +192,15 @@ public class Turret extends SubsystemBase {
                 // setpoint is always 0 so the solverslib one doesn't do the
                 // right thing.
                 if (Math.abs(servoPower) > FRICTION_BOOST_THRESHOLD && !control.atSetPoint()) {
-                    servoPower += Math.signum(servoPower) * turretF;
+                    // okay so there's something very weird, and we
+                    // believe physical, about when the turret faces
+                    // "more or less forward" so we use a smaller F in
+                    // that case
+                    double f = turretF;
+                    if (control.getSetPoint() < MIDDLE_RANGE && control.getSetPoint() > -MIDDLE_RANGE) {
+                        f = turretF - MIDDLE_DISCOUNT;
+                    }
+                    servoPower += Math.signum(servoPower) * f;
                 }
             }
         } else {
