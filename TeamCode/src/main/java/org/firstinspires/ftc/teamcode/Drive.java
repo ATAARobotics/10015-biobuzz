@@ -34,6 +34,7 @@ public class Drive extends SubsystemBase {
 
     boolean isRedAlliance;
     boolean isAuto;
+    boolean isPanic;
 
     double strafe;
     double forward;
@@ -50,7 +51,7 @@ public class Drive extends SubsystemBase {
     double xOffset = 8.124; //from side edge to center of the robot. Nov 11 2026
     double yOffset = 8.649; //from top edge to center of the robot, not including crash bar. Nov 11 2026
     
-    public Drive(HardwareMap hardwareMap, boolean isRedAlliance, boolean isAuto, HyperTelemetry telem) {
+    public Drive(HardwareMap hardwareMap, boolean isRedAlliance, boolean isAuto, boolean isPanic, HyperTelemetry telem) {
         this.isRedAlliance = isRedAlliance;
         this.isAuto = isAuto;
         this.telem = telem;
@@ -179,6 +180,7 @@ public class Drive extends SubsystemBase {
 	// we've seen some weird stuff sometimes (could put this in
 	// "panic-mode only" if we wanted)
 	if (!isAuto) {
+	    // todo needs testing, and then we can enable driveOrHold "if (!isPanic)"
 	    if (false) {
 		ManualDrive.driveOrHold(follower, powers);
 	    } else {

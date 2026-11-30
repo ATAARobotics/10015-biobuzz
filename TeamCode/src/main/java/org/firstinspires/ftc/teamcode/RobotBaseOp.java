@@ -92,6 +92,9 @@ public abstract class RobotBaseOp extends OpMode {
         return StartZone.UP;
     }
 
+    // the "panic" red + blue tele op modes return true here
+    public boolean isPanic() { return false; }
+
     public abstract boolean isAuto();
 
     protected abstract void bindOperatorControls();
@@ -110,7 +113,7 @@ public abstract class RobotBaseOp extends OpMode {
 
 
 
-        drive = new Drive(hardwareMap, isRedAlliance(), isAuto(), telem);
+        drive = new Drive(hardwareMap, isRedAlliance(), isAuto(), isPanic(), telem);
         if (isAuto()){
             tags = new AprilTagProcessor.Builder().build();
             portal = new VisionPortal.Builder()
@@ -215,16 +218,16 @@ public abstract class RobotBaseOp extends OpMode {
         // AngleUnit.DEGREES, isRedAlliance() ? drive.blueHeadingToRedHeading(180) :180));
 
         if(OpmodeStorage.autoRan==true){
-            if( !OpmodeStorage.panicMode){
+            if( !isPanic()){
                 drive.follower.setPose(OpmodeStorage.autonomousEndPose);
             }
         }
         else{
-            if (!isAuto() &&  !OpmodeStorage.panicMode) {
+            if (!isAuto() &&  !isPanic()) {
                 drive.follower.setPose(new Pose( 47.5 + xOffset, yOffset, Math.toRadians(90)));
             }
         }
-        if (OpmodeStorage.panicMode){
+        if (isPanic()) {
             double x = drive.getPosition().getX(DistanceUnit.INCH);
             double y = drive.getPosition().getY(DistanceUnit.INCH);
             double heading = drive.getPosition().getHeading(AngleUnit.RADIANS);
@@ -463,8 +466,8 @@ public abstract class RobotBaseOp extends OpMode {
 
     @Override
     public void loop() {
-        if(OpmodeStorage.panicMode){
-            telem.logDrivers("PANIC", 1);
+        if(isPanic()){
+            telem.logDrivers("PANIC", "MODE");
         }
         /*if (drive.getPosition().getY(DistanceUnit.INCH) > 70.75){
             turret.operatorOffset = -turret.operatorOffset;
@@ -494,7 +497,7 @@ public abstract class RobotBaseOp extends OpMode {
             turretY = robotY - (ROBOT_CENTER_TO_TURRET * Math.sin(Math.toRadians(robotHeading)));
             telem.log("turret-x", turretX);
             telem.log("turret-y", turretY);
-            telem.log("panic-mode", OpmodeStorage.panicMode);
+            telem.log("panic-mode", isPanic());
 
             geometricTargetHeading = Math.toDegrees(Math.atan2(targetY - turretY, TARGET_X - turretX));
             telem.log("turret-raw-target", geometricTargetHeading);
