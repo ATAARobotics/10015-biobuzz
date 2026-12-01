@@ -135,8 +135,8 @@ public abstract class RobotBaseOp extends OpMode {
         hubImu = hardwareMap.get(IMU.class, "imu");
 
         RevHubOrientationOnRobot hubMount = new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.UP,
-                RevHubOrientationOnRobot.UsbFacingDirection.FORWARD
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
         );
         hubImu.initialize(new IMU.Parameters(hubMount));
 
@@ -237,7 +237,7 @@ public abstract class RobotBaseOp extends OpMode {
         }
         else{
             if (!isAuto() &&  !isPanic()) {
-                drive.follower.setPose(new Pose( 47.5 + xOffset, yOffset, Math.toRadians(90)));
+                drive.follower.setPose(new Pose( 47.5 - yOffset, xOffset, Math.toRadians(180)));
             }
         }
         if (isPanic()) {

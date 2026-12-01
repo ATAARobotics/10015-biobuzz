@@ -126,7 +126,7 @@ public abstract class Auto extends RobotBaseOp {
         return line(doubleCheckPartner, shootFar).linear(doubleCheckPartner, shootFar);
     }
     private Path shootFarToPush(){
-        Pose controlPointShootFarToPush = p.of(39.71, 60.86, 270);
+        Pose controlPointShootFarToPush = p.of(50, 60.86, 270);
         return curve(shootFar, controlPointShootFarToPush, prepareToBumpPartner).linear(shootFar, prepareToBumpPartner);
     }
     private Path shootNearToPark(){
@@ -207,8 +207,8 @@ public abstract class Auto extends RobotBaseOp {
         autoDown.addCommands(new WaitForTip(target).withTimeout(20000));
         autoDown.addCommands(new FollowPathCommand(drive.follower, aprilTagToshootPreloads()));
         autoDown.addCommands(new AutoShoot());
-        autoDown.addCommands(new PushTimer(25000));
         autoDown.addCommands(new FollowPathCommand(drive.follower, shootFarToPush()));
+        autoDown.addCommands(new PushTimer(25000));
         autoDown.addCommands(new FollowPathCommand(drive.follower, pushToPark()));
         // autoDown.addCommands(new FollowPathCommand(drive.follower, shootPreloadsToPark()));
         return autoDown;
