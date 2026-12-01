@@ -44,7 +44,7 @@ public abstract class Auto extends RobotBaseOp {
   */
     //TODO:garden
     private final Pose gardenIntakeCorner = p.of(xOffset+0.5,yOffset+3,270); //getting into the corner for efficient garden intake
-    private final Pose garden = p.of(10.5,12,260);//Pose to prepare to intake garden
+    private final Pose garden = p.of(11.5,12,260);//Pose to prepare to intake garden
     //TODO:shootposition
     private final Pose doubleCheckPartner = p.of(53+  xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
     private final Pose shootUp = p.of(23.5 + xOffset, yOffset+8, 90); //general shooting position up side
@@ -153,39 +153,39 @@ public abstract class Auto extends RobotBaseOp {
     private Command autoRoutineUp() {
         SequentialCommandGroup auto = new SequentialCommandGroup();
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
-        auto.addCommands(new FollowPathCommand(drive.follower, goToNearShoot()));
+        auto.addCommands(new FollowPathCommand(drive.follower, goToNearShoot()).withTimeout(2000));
         auto.addCommands(new AutoShoot());
         auto.addCommands(new StartAutoIntake());
-        auto.addCommands(new FollowPathCommand(drive.follower, gardenPickUp()));
+        auto.addCommands(new FollowPathCommand(drive.follower, gardenPickUp()).withTimeout(2000));
         auto.addCommands(new Delay(0.5));
-        auto.addCommands(new FollowPathCommand(drive.follower, gardenIntakePath()));
+        auto.addCommands(new FollowPathCommand(drive.follower, gardenIntakePath()).withTimeout(2000));
         auto.addCommands(new Delay(1.0));
         auto.addCommands(new StopAutoIntake());
         auto.addCommands(new InstantCommand(transfer::setCrashBarNothing));
-        auto.addCommands(new FollowPathCommand(drive.follower, gardenToDoubleCheck()));
+        auto.addCommands(new FollowPathCommand(drive.follower, gardenToDoubleCheck()).withTimeout(2000));
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
         // once at double-check location we decide whether to shoot
         // from here, or drive to other side
         SequentialCommandGroup tipped = new SequentialCommandGroup();
         tipped.addCommands(
-                new FollowPathCommand(drive.follower, doubleChecktoShootFar()),
+                new FollowPathCommand(drive.follower, doubleChecktoShootFar()).withTimeout(2000),
                 // should we also wait here??
                 //new WaitForTip(TipDetector.TippedSide.SCORING),
                 new AutoShoot(),
                 new Delay(0.5),
-                new FollowPathCommand(drive.follower, shootFarToPush()),
+                new FollowPathCommand(drive.follower, shootFarToPush()).withTimeout(2000),
                 new PushTimer(25000),
-                new FollowPathCommand(drive.follower, pushToPark())
+                new FollowPathCommand(drive.follower, pushToPark()).withTimeout(2000)
                 );
         SequentialCommandGroup notTipped = new SequentialCommandGroup();
         notTipped.addCommands(
-                new FollowPathCommand(drive.follower, doubleCheckToShootNear()),
+                new FollowPathCommand(drive.follower, doubleCheckToShootNear()).withTimeout(2000),
                 new AutoShoot(),
                 new Delay(0.5),
-                new FollowPathCommand(drive.follower, shootNearToPreparePush()),
-                new FollowPathCommand(drive.follower, pushPartner()),
+                new FollowPathCommand(drive.follower, shootNearToPreparePush()).withTimeout(2000),
+                new FollowPathCommand(drive.follower, pushPartner()).withTimeout(2000),
                 new PushTimer(25000),
-                new FollowPathCommand(drive.follower, pushToPark())
+                new FollowPathCommand(drive.follower, pushToPark()).withTimeout(5000)
         );
         auto.addCommands(
                 new ConditionalCommand(tipped, notTipped, () -> {return (tipDetector.tip() == TipDetector.TippedSide.UNKNOWN);})
@@ -196,8 +196,8 @@ public abstract class Auto extends RobotBaseOp {
 
         //down auto for meet 1
         SequentialCommandGroup autoDown = new SequentialCommandGroup();
-        autoDown.addCommands(new InstantCommand(transfer::setCrashBarPollen));
-        autoDown.addCommands(new FollowPathCommand(drive.follower, startToAprilTags()));
+        autoDown.addCommands(new InstantCommand(transfer::setCrashBarPollen).withTimeout(2000));
+        autoDown.addCommands(new FollowPathCommand(drive.follower, startToAprilTags()).withTimeout(2000));
         TipDetector.TippedSide target = TipDetector.TippedSide.SCORING;
         if(isRedAlliance()){
             target = TipDetector.TippedSide.SCORING;
@@ -206,11 +206,11 @@ public abstract class Auto extends RobotBaseOp {
             target = TipDetector.TippedSide.AUDIENCE;
         }
         autoDown.addCommands(new WaitForTip(target).withTimeout(20000));
-        autoDown.addCommands(new FollowPathCommand(drive.follower, aprilTagToshootPreloads()));
+        autoDown.addCommands(new FollowPathCommand(drive.follower, aprilTagToshootPreloads()).withTimeout(2000));
         autoDown.addCommands(new AutoShoot());
-        autoDown.addCommands(new FollowPathCommand(drive.follower, shootFarToPush()));
+        autoDown.addCommands(new FollowPathCommand(drive.follower, shootFarToPush()).withTimeout(2000));
         autoDown.addCommands(new PushTimer(25000));
-        autoDown.addCommands(new FollowPathCommand(drive.follower, pushToPark()));
+        autoDown.addCommands(new FollowPathCommand(drive.follower, pushToPark()).withTimeout(2000));
         // autoDown.addCommands(new FollowPathCommand(drive.follower, shootPreloadsToPark()));
         return autoDown;
       /*
@@ -231,7 +231,7 @@ public abstract class Auto extends RobotBaseOp {
     }
     private Command test(){
         SequentialCommandGroup testAuto = new SequentialCommandGroup();
-        testAuto.addCommands(new FollowPathCommand(drive.follower, testPath()));
+        testAuto.addCommands(new FollowPathCommand(drive.follower, testPath()).withTimeout(2000));
         return testAuto;
     }
     @Override
