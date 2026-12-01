@@ -32,7 +32,7 @@ public abstract class Auto extends RobotBaseOp {
     boolean doubleCheck = true;
     //boolean basicNearAuto = false;
     //TODO:startposition
-    private final Pose startUp = p.of(23.5 + xOffset, yOffset, 90);//Starting Pose for side where hive is tipped up p.s. sidelength of a tile on the edge is 23.5inch
+    private final Pose startUp = p.of(46.5 - yOffset, xOffset, 180);//Starting Pose for side where hive is tipped up p.s. sidelength of a tile on the edge is 23.5inch
     //private final Pose startMeet1 = p.of(19 - xOffset, 39 - yOffset, 0); //starting position up side
     private final Pose startDown = p.of(47 - xOffset, 141 - yOffset, 270); //starting position on down side
     //TODO:flower
@@ -43,11 +43,11 @@ public abstract class Auto extends RobotBaseOp {
   private final Pose pointTowardsFlower = p.of(58,118.1,90); //rotate to point towards flower
   */
     //TODO:garden
-    private final Pose gardenIntakeCorner = p.of(8.0,8,270); //getting into the corner for efficient garden intake
-    private final Pose garden = p.of(10.0,9.14,260);//Pose to prepare to intake garden
+    private final Pose gardenIntakeCorner = p.of(xOffset+0.5,yOffset+3,270); //getting into the corner for efficient garden intake
+    private final Pose garden = p.of(10.5,12,260);//Pose to prepare to intake garden
     //TODO:shootposition
     private final Pose doubleCheckPartner = p.of(53+  xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
-    private final Pose shootNear = p.of(23.5 + xOffset, yOffset+3, 90); //general shooting position up side
+    private final Pose shootUp = p.of(23.5 + xOffset, yOffset+8, 90); //general shooting position up side
     //private final Pose shootFar = p.of(58,118,270);//Shoot at the far side
     //private final Pose shootOtherBasket = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270); //shoot on the down side
     //private final Pose shootFarControlPoint = p.of(32.1,135.8,270); // control point when driving from garden to far shoot
@@ -102,11 +102,11 @@ public abstract class Auto extends RobotBaseOp {
         }
     }
     private Path goToNearShoot(){
-        return line(startUp, shootNear).linear(startUp, shootNear);
+        return line(startUp, shootUp).linear(startUp, shootUp);
     }
     private Path gardenPickUp() {
         Pose controlGarden = p.of(35.3, 36.9, 90); //Control point on way to pick up garden
-        return curve(shootNear, controlGarden, garden).linear(shootNear, garden);
+        return curve(shootUp, controlGarden, garden).linear(shootUp, garden);
     }
     private Path pushPartner(){
         return line(prepareToBumpPartner, bumpPartner).linear(prepareToBumpPartner, bumpPartner);
@@ -120,7 +120,7 @@ public abstract class Auto extends RobotBaseOp {
         return line(gardenIntakeCorner, doubleCheckPartner).linear(gardenIntakeCorner, doubleCheckPartner);
     }
     private Path doubleCheckToShootNear(){
-        return line(doubleCheckPartner, shootNear).linear(doubleCheckPartner, shootNear);
+        return line(doubleCheckPartner, shootUp).linear(doubleCheckPartner, shootUp);
     }
     private Path doubleChecktoShootFar(){
         return line(doubleCheckPartner, shootFar).linear(doubleCheckPartner, shootFar);
@@ -137,7 +137,8 @@ public abstract class Auto extends RobotBaseOp {
         return line(garden,gardenIntakeCorner).linear(garden,gardenIntakeCorner);
     }
     private Path shootNearToPreparePush(){
-        return line(shootNear,prepareToBumpPartner).linear(shootNear,prepareToBumpPartner);
+        Pose controlPointShootUpToPush = p.of(24, 47, 90);
+        return curve(shootUp, controlPointShootUpToPush,prepareToBumpPartner).linear(shootUp,prepareToBumpPartner);
     }
     private Path pushToPark(){
         return line(prepareToBumpPartner, bumpPartner).linear(prepareToBumpPartner,bumpPartner);
