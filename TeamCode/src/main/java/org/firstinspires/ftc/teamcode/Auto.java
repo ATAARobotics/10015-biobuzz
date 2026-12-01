@@ -1,8 +1,4 @@
 package org.firstinspires.ftc.teamcode;
-
-
-
-
 import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.command.ConditionalCommand;
@@ -16,32 +12,18 @@ import static com.pedropathing.api.Paths.line;
 //import static com.pedropathing.ivy.Scheduler.schedule;
 //import static com.pedropathing.ivy.groups.Groups.sequential;
 //import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-
-
-
-
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.PoseFactory;
 //import com.pedropathing.ivy.Command;
 //import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-
-
-
-
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-
-
-
-
 @Configurable
 public abstract class Auto extends RobotBaseOp {
     protected void bindDriverControls() {}
     protected void bindOperatorControls() {}
     public boolean isAuto() { return true; }
-
-
     private final PoseFactory p = PoseFactory.degrees();
     double xOffset = 8.124;
     double yOffset = 8.649;
@@ -63,10 +45,6 @@ public abstract class Auto extends RobotBaseOp {
     //TODO:garden
     private final Pose gardenIntakeCorner = p.of(8.0,8,270); //getting into the corner for efficient garden intake
     private final Pose garden = p.of(10.0,9.14,260);//Pose to prepare to intake garden
-
-
-
-
     //TODO:shootposition
     private final Pose doubleCheckPartner = p.of(53+  xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
     private final Pose shootNear = p.of(23.5 + xOffset, yOffset+3, 90); //general shooting position up side
@@ -83,7 +61,7 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose endParkSolo = p.of(9.64,115,0); //Parking in zone at end alone
     //private final Pose controlParkFromGarden = p.of(41.09, 57.37, 90); //Control point for option where we don't go to other side
     //private final Pose parkOnEdge = p.of(8.25, 96.59,90); //Park closer to the edge to stay out of partner's way
-    private final Pose prepareToBumpPartner = p.of(10.25,69.16,270); //So we don't destroy them
+    private final Pose prepareToBumpPartner = p.of(10.25,64.16,270); //So we don't destroy them
     //private final Pose controlPointToPrepareToBumpPartner = p.of(41.09,57.37,90); //Exactly what it sounds like
     private final Pose bumpPartner = p.of(10.25,96.33,270); //Push partner into park position
 
@@ -130,78 +108,31 @@ public abstract class Auto extends RobotBaseOp {
         Pose controlGarden = p.of(35.3, 36.9, 90); //Control point on way to pick up garden
         return curve(shootNear, controlGarden, garden).linear(shootNear, garden);
     }
-
-
-
-
-
-
-
-
     private Path pushPartner(){
         return line(prepareToBumpPartner, bumpPartner).linear(prepareToBumpPartner, bumpPartner);
     }
-
-
-
 
     //basic far auto paths
     private Path startToAprilTags(){
         return line(startDown, checkAprilTag).linear(startDown, checkAprilTag);
     }
-
-
-
-
-
-
-
-
-
-
-
-
     private Path gardenToDoubleCheck(){
         return line(gardenIntakeCorner, doubleCheckPartner).linear(gardenIntakeCorner, doubleCheckPartner);
     }
-
-
-
-
     private Path doubleCheckToShootNear(){
         return line(doubleCheckPartner, shootNear).linear(doubleCheckPartner, shootNear);
     }
-
-
-
-
-
-
-
-
     private Path doubleChecktoShootFar(){
         return line(doubleCheckPartner, shootFar).linear(doubleCheckPartner, shootFar);
     }
-
-
-
-
     private Path shootFarToPush(){
-        Pose controlPointShootFarToPush = p.of(34.71, 55.86, 270);
+        Pose controlPointShootFarToPush = p.of(39.71, 60.86, 270);
         return curve(shootFar, controlPointShootFarToPush, prepareToBumpPartner).linear(shootFar, prepareToBumpPartner);
     }
-
-
-
-
     private Path shootNearToPark(){
         Pose controlPointLongPark = p.of(22.32, 23.61, 0);//control point for parking from up side
         return curve(doubleCheckPartner, controlPointLongPark, park).linear(doubleCheckPartner, park);
     }
-
-
-
-
     private Path gardenIntakePath(){
         return line(garden,gardenIntakeCorner).linear(garden,gardenIntakeCorner);
     }
@@ -211,10 +142,6 @@ public abstract class Auto extends RobotBaseOp {
     private Path pushToPark(){
         return line(prepareToBumpPartner, bumpPartner).linear(prepareToBumpPartner,bumpPartner);
     }
-
-
-
-
     private Path aprilTagToshootPreloads(){
         return line(checkAprilTag, shootFar).linear(checkAprilTag,shootFar);
     }
@@ -222,8 +149,6 @@ public abstract class Auto extends RobotBaseOp {
        return line(shootFar, park).linear(shootFar,park);
    }
     */
-
-
     private Command autoRoutineUp() {
         SequentialCommandGroup auto = new SequentialCommandGroup();
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
@@ -238,10 +163,6 @@ public abstract class Auto extends RobotBaseOp {
         auto.addCommands(new InstantCommand(transfer::setCrashBarNothing));
         auto.addCommands(new FollowPathCommand(drive.follower, gardenToDoubleCheck()));
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
-
-
-
-
         // once at double-check location we decide whether to shoot
         // from here, or drive to other side
         SequentialCommandGroup tipped = new SequentialCommandGroup();
@@ -252,7 +173,7 @@ public abstract class Auto extends RobotBaseOp {
                 new AutoShoot(),
                 new Delay(0.5),
                 new FollowPathCommand(drive.follower, shootFarToPush()),
-                new PushTimer(25),
+                new PushTimer(25000),
                 new FollowPathCommand(drive.follower, pushToPark())
                 );
         SequentialCommandGroup notTipped = new SequentialCommandGroup();
@@ -262,7 +183,7 @@ public abstract class Auto extends RobotBaseOp {
                 new Delay(0.5),
                 new FollowPathCommand(drive.follower, shootNearToPreparePush()),
                 new FollowPathCommand(drive.follower, pushPartner()),
-                new PushTimer(25),
+                new PushTimer(25000),
                 new FollowPathCommand(drive.follower, pushToPark())
         );
         auto.addCommands(
@@ -270,30 +191,11 @@ public abstract class Auto extends RobotBaseOp {
         );
         return auto;
     }
-
-
-
-
-
-
-
-
-
-
-
-
     private Command autoRoutineDown(){
-
-
-
 
         //down auto for meet 1
         SequentialCommandGroup autoDown = new SequentialCommandGroup();
         autoDown.addCommands(new InstantCommand(transfer::setCrashBarPollen));
-
-
-
-
         autoDown.addCommands(new FollowPathCommand(drive.follower, startToAprilTags()));
         TipDetector.TippedSide target = TipDetector.TippedSide.SCORING;
         if(isRedAlliance()){
@@ -305,25 +207,11 @@ public abstract class Auto extends RobotBaseOp {
         autoDown.addCommands(new WaitForTip(target).withTimeout(20000));
         autoDown.addCommands(new FollowPathCommand(drive.follower, aprilTagToshootPreloads()));
         autoDown.addCommands(new AutoShoot());
-        autoDown.addCommands(new PushTimer(25));
+        autoDown.addCommands(new PushTimer(25000));
         autoDown.addCommands(new FollowPathCommand(drive.follower, shootFarToPush()));
         autoDown.addCommands(new FollowPathCommand(drive.follower, pushToPark()));
-
-
-
-
-
-
         // autoDown.addCommands(new FollowPathCommand(drive.follower, shootPreloadsToPark()));
-
-
-
-
         return autoDown;
-
-
-
-
       /*
       //TODO:Desired outcome for far auto, uses flowers as well
       autoDown.addCommands(new FollowPathCommand(drive.follower, startToAprilTags()));
@@ -332,21 +220,9 @@ public abstract class Auto extends RobotBaseOp {
       autoDown.addCommands(new FollowPathCommand(drive.follower, shootToFlowerIntake()));
       autoDown.addCommands(new FollowPathCommand(drive.follower, flowerToShoot()));
       autoDown.addCommands(new FollowPathCommand(drive.follower, shootToPark()));
-
-
-
-
       return autoDown;
-
-
-
-
        */
     }
-
-
-
-
     private final Pose testStart = p.of(73-xOffset, yOffset, 90);
     private final Pose testEnd = p.of(73-xOffset, 120, 90);
     private Path testPath(){
@@ -356,10 +232,6 @@ public abstract class Auto extends RobotBaseOp {
         SequentialCommandGroup testAuto = new SequentialCommandGroup();
         testAuto.addCommands(new FollowPathCommand(drive.follower, testPath()));
         return testAuto;
-
-
-
-
     }
     @Override
     public void init() {
@@ -378,10 +250,6 @@ public abstract class Auto extends RobotBaseOp {
     public void init_loop() {
         super.init_loop();
         readControls();
-
-
-
-
         //Stay on the near side during auto
         if (operator.wasJustPressed(GamepadKeys.Button.DPAD_UP)) {
             noFarSide = true;
@@ -394,10 +262,6 @@ public abstract class Auto extends RobotBaseOp {
       } else if(operator.wasJustPressed(GamepadKeys.Button.A)){
           pushToPark = false;
       }
-
-
-
-
   */
         if (operator.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)){
             doubleCheck = true;
@@ -405,17 +269,9 @@ public abstract class Auto extends RobotBaseOp {
         if (operator.wasJustPressed(GamepadKeys.Button.Y)){
             doubleCheck = false;
         }
-
-
-
-
         //  telemetry.addData("Don't shoot on the other side (when upside) \n Dpad up to turn on, b to turn off", noFarSide);
         // telemetry.addData("Push partner. DPAD DOWN to enable, A to disable", pushToPark);
         //   telemetry.addData("Meet 1 with partner. DPAD LEFT to enable, Y to disable.", doubleCheck);
-
-
-
-
         telemetry.update();
     }
     @Override
@@ -430,24 +286,13 @@ public abstract class Auto extends RobotBaseOp {
         }
         //  CommandScheduler.getInstance().schedule(test());
     }
-
-
-
-
     @Override
     public void loop() {
         super.loop();
         drive.follower.update();
     }
-
-
-
-
     @Override
     public void stop(){
         OpmodeStorage.autonomousEndPose = drive.follower.pose(); //saves your position in that file
     }
 }
-
-
-

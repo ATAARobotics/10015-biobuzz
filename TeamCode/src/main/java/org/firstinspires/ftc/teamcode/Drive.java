@@ -118,7 +118,7 @@ public class Drive extends SubsystemBase {
         return angleError;
     }
     public void resetHeading(double heading){
-        follower.setHeading(heading);
+        follower.setHeading(Math.toRadians(heading));
     }
 
     // all interaction with gamepads should go through this inner class

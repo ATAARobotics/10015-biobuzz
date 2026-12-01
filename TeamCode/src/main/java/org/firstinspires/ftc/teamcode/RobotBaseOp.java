@@ -350,7 +350,7 @@ public abstract class RobotBaseOp extends OpMode {
         public void stopEverything(){
             shooter.stopRpm();
             if (turretAutoAim) {
-                turret.faceRobotAngle(-90.0);
+                turret.faceRobotAngle(90.0);
             }
             transfer.idle();
         }
@@ -426,7 +426,7 @@ public abstract class RobotBaseOp extends OpMode {
         public void stopEverything(){
             shooter.stopRpm();
             if (turretAutoAim) {
-                turret.faceRobotAngle(-90.0);
+                turret.faceRobotAngle(90.0);
             }
             transfer.idle();
         }
@@ -501,7 +501,9 @@ public abstract class RobotBaseOp extends OpMode {
 
             geometricTargetHeading = Math.toDegrees(Math.atan2(targetY - turretY, TARGET_X - turretX));
             telem.log("turret-raw-target", geometricTargetHeading);
-            turret.faceFieldAngle(geometricTargetHeading);
+            if (!isAuto()) {
+                turret.faceFieldAngle(geometricTargetHeading);
+            }
         }
 
         double distanceFromTargetX = TARGET_X - turretX;

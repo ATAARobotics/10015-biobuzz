@@ -159,7 +159,7 @@ public class Turret extends SubsystemBase {
     public void readSensors(double time) {
         double timeDiff = time - this.time;
         this.time = time;
-        ticksMoved = melonEncoder.getCurrentPosition();
+        ticksMoved = -melonEncoder.getCurrentPosition();
         encoderRevs = ticksMoved / TICKS_PER_REV;
         previousAngle = turretAngle;
         turretAngle = START_ANGLE + encoderRevs * 360 * GEAR_RATIO;
