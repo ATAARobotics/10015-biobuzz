@@ -23,8 +23,8 @@ import java.util.Timer;
 @Configurable
 @TeleOp(name = "Turret Feedforward Test")
 public class FeedforwardTurret extends OpMode {
-    public static double POWER_INCREMENT = 0.01;
-    public static double TURRET_MOVEMENT = 0.1; // degrees
+    public static double POWER_INCREMENT = 0.001;
+    public static double TURRET_MOVEMENT = 0.05; // degrees
     public static double TURRET_ROTATE = 10.0; // degrees
 
     Turret turret;
@@ -48,8 +48,6 @@ public class FeedforwardTurret extends OpMode {
     }
 
     public void measuring() {
-        telem.logBoth("left", leftPower);
-        telem.logBoth("right", rightPower);
         // do left first
         if (Math.abs(turret.relativeAngle() - startAngle) > TURRET_MOVEMENT) {
             if (false){//rightPower == 0.0) {
@@ -85,9 +83,16 @@ public class FeedforwardTurret extends OpMode {
         turret.readSensors(time);
         gamepad.readButtons();
 
+        // log our stuff
+        telem.logBoth("left", leftPower);
+        telem.logBoth("right", rightPower);
+        telem.logBoth("relative", Math.abs(turret.relativeAngle() - startAngle));
+        telem.log("time", Math.abs(turret.relativeAngle() - startAngle));
+
         // do stuff
         if (measure) {
             measuring();
+            turret.logTelemetry();
         } else {
             checkButtons();
             turret.periodic();

@@ -94,8 +94,13 @@ public class Turret extends SubsystemBase {
         double targetHeading = angle + operatorOffset;
         control.setSetPoint(targetHeading);
     }
-    public double relativeAngle() {
+
+    public double relativeTargetAngle() {
         return control.getSetPoint();
+    }
+
+    public double relativeAngle() {
+        return turretAngle;
     }
 
     public void faceFieldAngle(double fieldAngleDeg) {
@@ -227,6 +232,10 @@ public class Turret extends SubsystemBase {
 	}
         turret.set(servoPower);
 
+        logTelemetry();
+    }
+
+    public void logTelemetry() {
         telem.log("turret-angle", turretAngle);
         //telem.log("turret-target", targetHeading);
         telem.log("turret-target", control.getSetPoint());
@@ -235,7 +244,6 @@ public class Turret extends SubsystemBase {
         telem.log("turret-operator-offset", operatorOffset);
         telem.log("turret-velocity", turretVelocity);
         telem.log("turret-accel", turretAcceleration);
-
     }
 
     public class HumanInputs extends CommandBase {
