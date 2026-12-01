@@ -73,7 +73,7 @@ public class Turret extends SubsystemBase {
         this.drive = drive;
         turret = new CRServo(hardwareMap, "turret"); // servo port 0 on expansion
         control = new PIDController(turretP, turretI, turretD);
-        melonEncoder = hardwareMap.get(DcMotor.class, "intake");//reuse intake encoder wire. Port 0 expansion hub
+        melonEncoder = hardwareMap.get(DcMotor.class, "fl");//reuse drivetrain motor encoder wire. Port 0 expansion hub
         if(isAuto || !OpmodeStorage.autoRan){
             melonEncoder.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         }

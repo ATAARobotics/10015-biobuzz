@@ -27,6 +27,12 @@ public abstract class TeleOp extends RobotBaseOp {
         driverLeft.whenActive(new StartAutoIntake(), true);
         driverLeft.whenInactive(new StopAutoIntake(), true);
         driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER).whenPressed(new TeleShoot());
+        driver.getGamepadButton(GamepadKeys.Button.Y).whenPressed(new InstantCommand(transfer::setCrashBarNothing));
+        driver.getGamepadButton(GamepadKeys.Button.A).whenPressed(new InstantCommand(transfer::setCrashBarPollen));
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(new InstantCommand(() -> {drive.resetHeading(0);}));
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT).whenPressed(new InstantCommand(() -> {drive.resetHeading(270);}));
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(new InstantCommand(() -> {drive.resetHeading(180);}));
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_LEFT).whenPressed(new InstantCommand(() -> {drive.resetHeading(90);}));
     }
 
     protected void bindOperatorControls() {
