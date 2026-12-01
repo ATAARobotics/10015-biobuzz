@@ -259,6 +259,7 @@ public abstract class RobotBaseOp extends OpMode {
     public void init_loop() {
         clearCache();
     }
+
     public class StartAutoIntake extends CommandBase{
         public StartAutoIntake(){
             addRequirements(transfer);
@@ -297,6 +298,16 @@ public abstract class RobotBaseOp extends OpMode {
             return true;
         }
     }
+    public class WaitForFullIntake extends CommandBase{
+        public WaitForFullIntake(){
+            addRequirements(transfer);
+        }
+        @Override
+        public boolean isFinished(){
+            return transfer.isMagazineFull();
+        }
+    }
+
     public class AutoShoot extends CommandBase{
         private ShootState state;
         private final ElapsedTime feedTimer = new ElapsedTime();

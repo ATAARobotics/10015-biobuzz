@@ -46,8 +46,8 @@ public abstract class Auto extends RobotBaseOp {
     private final Pose gardenIntakeCorner = p.of(xOffset+0.5,yOffset+3,270); //getting into the corner for efficient garden intake
     private final Pose garden = p.of(11.5,12,260);//Pose to prepare to intake garden
     //TODO:shootposition
-    private final Pose doubleCheckPartner = p.of(53+  xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
-    private final Pose shootUp = p.of(23.5 + xOffset, yOffset+8, 90); //general shooting position up side
+//    private final Pose doubleCheckPartner = p.of(30+xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
+    private final Pose shootUp = p.of(30 + xOffset, yOffset+12, 90); //general shooting position up side
     //private final Pose shootFar = p.of(58,118,270);//Shoot at the far side
     //private final Pose shootOtherBasket = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270); //shoot on the down side
     //private final Pose shootFarControlPoint = p.of(32.1,135.8,270); // control point when driving from garden to far shoot
@@ -92,13 +92,14 @@ public abstract class Auto extends RobotBaseOp {
             return tipDetector.tip() == target;
         }
     }
-    class PushTimer extends CommandBase {
+
+    class WaitForElapsedTime extends CommandBase {
         double timeTarget;
-        public PushTimer(double target) {
+        public WaitForElapsedTime(double target) {
             this.timeTarget = target;
         }
         public boolean isFinished(){
-            return timeTarget <= time;
+            return time >= timeTarget;
         }
     }
     private Path goToNearShoot(){
@@ -150,6 +151,83 @@ public abstract class Auto extends RobotBaseOp {
        return line(shootFar, park).linear(shootFar,park);
    }
     */
+
+    // prototyping a more concise and easier to read + modify method
+    // we keep a "static" of the "last pose we did" so we can do "lineTo()" etc
+    // ...a bit of magic, but makes it nice
+
+    private static Pose lastPosition = startUp;
+
+    protected Command lineTo(Pose dest, double seconds) {
+        Command go = new FollowPathCommand(drive.follower, line(lastPosition, dest).linear(lastPosition, dest));
+        lastPosition = dest;
+        return go.withTimeout(seconds * 1000); // this is in milliseconds
+    }
+
+    protected Command curveTo(Pose dest, Pose control, double seconds) {
+        Command go = new FollowPathCommand(drive.follower, curve(lastPosition, control, dest).linear(lastPosition, dest));
+        lastPosition = dest;
+        return go.withTimeout(seconds * 1000); // this is in milliseconds
+    }
+
+    private Command upSideAutoMeet2() {
+        SequentialCommandGroup auto = new SequentialCommandGroup();
+        auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
+        auto.addCommands(lineTo(shootUp, 2.0));
+        auto.addCommands(new AutoShoot());
+        auto.addCommands(new StartAutoIntake());
+        // new we do a "race": if the intake fills up, we abort and go
+        // shoot .. otherwise we do all the moves and then go shoot
+        // whatever we got
+        SequentialCommandGroup intakeGarden = new SequentialCommandGroup();
+        intakeGarden.addCommands(curveTo(garden, controlGarden, 2.0));
+        intakeGarden.addCommands(new Delay(0.5));
+        intakeGarden.addCommands(lineTo(gardenIntakeCorner, 2.0));
+        intakeGarden.addCommands(new Delay(1.0));
+
+        auto.addCommands(new ParallelRaceGroup(intakeGarden, new WaitForFullIntake()));
+
+        // regardless of who won the race above, stop the intake and go shoot
+        auto.addCommands(new StopAutoIntake());
+        auto.addCommands(new InstantCommand(transfer::setCrashBarNothing));
+        auto.addCommands(lineTo(doubleCheckParner), 2.0);
+        auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
+
+        // once at double-check location we decide whether to shoot
+        // from here, or drive to other side
+        SequentialCommandGroup tipped = new SequentialCommandGroup();
+        // if the hive has tipped already, we do this .. which goes to the other side
+        tipped.addCommands(
+            lineTo(shootFar, 2.0),
+            // should we also wait here??
+            //new WaitForTip(TipDetector.TippedSide.SCORING),
+            new AutoShoot(),
+            new Delay(0.5),
+            curveTo(prepareToBumpPartner, controlPointShootFarToPush, 2.0),
+            new WaitForElapsedTime(25.0),
+            lineTo(bumpPartner, 5.0)
+        );
+
+        // TRICKY: reset our static "last position" so the pathing works out properly for these moves!
+        lastPosition = doubleCheckPartner;
+        SequentialCommandGroup notTipped = new SequentialCommandGroup();
+        notTipped.addCommands(
+            lineTo(shootUp, 2.0)
+            new AutoShoot(),
+            new Delay(0.5),
+            curveTo(prepareToBumpPartner, controlPointShootUpToPush, 2.0),
+            new WaitForElapsedTime(25.0),
+            lineTo(bumpPartner, 5.0)
+        );
+        auto.addCommands(
+                new ConditionalCommand(tipped, notTipped, () -> {return (tipDetector.tip() == TipDetector.TippedSide.UNKNOWN);})
+        );
+        return auto;
+    }
+
+
+
+
     private Command autoRoutineUp() {
         SequentialCommandGroup auto = new SequentialCommandGroup();
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
@@ -174,7 +252,7 @@ public abstract class Auto extends RobotBaseOp {
                 new AutoShoot(),
                 new Delay(0.5),
                 new FollowPathCommand(drive.follower, shootFarToPush()).withTimeout(2000),
-                new PushTimer(25000),
+                new WaitForElapsedTime(25.0),
                 new FollowPathCommand(drive.follower, pushToPark()).withTimeout(2000)
                 );
         SequentialCommandGroup notTipped = new SequentialCommandGroup();
@@ -184,7 +262,7 @@ public abstract class Auto extends RobotBaseOp {
                 new Delay(0.5),
                 new FollowPathCommand(drive.follower, shootNearToPreparePush()).withTimeout(2000),
                 new FollowPathCommand(drive.follower, pushPartner()).withTimeout(2000),
-                new PushTimer(25000),
+                new WaitForElapsedTime(25.0),
                 new FollowPathCommand(drive.follower, pushToPark()).withTimeout(5000)
         );
         auto.addCommands(
@@ -209,7 +287,7 @@ public abstract class Auto extends RobotBaseOp {
         autoDown.addCommands(new FollowPathCommand(drive.follower, aprilTagToshootPreloads()).withTimeout(2000));
         autoDown.addCommands(new AutoShoot());
         autoDown.addCommands(new FollowPathCommand(drive.follower, shootFarToPush()).withTimeout(2000));
-        autoDown.addCommands(new PushTimer(25000));
+        autoDown.addCommands(new WaitForElapsedTime(25.0));
         autoDown.addCommands(new FollowPathCommand(drive.follower, pushToPark()).withTimeout(2000));
         // autoDown.addCommands(new FollowPathCommand(drive.follower, shootPreloadsToPark()));
         return autoDown;
@@ -280,7 +358,8 @@ public abstract class Auto extends RobotBaseOp {
         super.start();
         OpmodeStorage.autoRan=true;
         if(getStartZone() == StartZone.UP){
-            CommandScheduler.getInstance().schedule(autoRoutineUp());
+            //CommandScheduler.getInstance().schedule(autoRoutineUp());
+            CommandScheduler.getInstance().schedule(upSideAutoMeet2());
         }
         else if(getStartZone() == StartZone.DOWN){
             CommandScheduler.getInstance().schedule(autoRoutineDown());
