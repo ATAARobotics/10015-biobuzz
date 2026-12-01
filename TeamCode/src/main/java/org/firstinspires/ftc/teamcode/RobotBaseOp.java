@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode;
 // import android.graphics.Color;
 
 import com.pedropathing.math.Pose;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.CommandBase;
@@ -69,6 +71,8 @@ public abstract class RobotBaseOp extends OpMode {
     PollenDetector pollenDetector;
     VisionPortal portal;
 
+    private IMU hubImu;
+
     public enum StartZone {UP, DOWN}
     public enum Alliance {RED, BLUE}
     public abstract Alliance getAlliance();
@@ -127,6 +131,15 @@ public abstract class RobotBaseOp extends OpMode {
         shooter = new Shooter(hardwareMap, telem);
         transfer = new Transfer(hardwareMap, telem);
         turret = new Turret(hardwareMap, telem, drive, isAuto());
+
+        hubImu = hardwareMap.get(IMU.class, "imu");
+
+        RevHubOrientationOnRobot hubMount = new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.UP,
+                RevHubOrientationOnRobot.UsbFacingDirection.FORWARD
+        );
+        hubImu.initialize(new IMU.Parameters(hubMount));
+
 
         indicatorLight = hardwareMap.get(Servo.class, "indicator");//port 2 expansion
         battery = hardwareMap.voltageSensor.get("Control Hub");
@@ -508,6 +521,12 @@ public abstract class RobotBaseOp extends OpMode {
         double distanceFromTargetY = targetY - turretY;
         double distanceFromTarget = Math.sqrt(Math.pow(distanceFromTargetX, 2) + Math.pow(distanceFromTargetY, 2));
         telem.logBoth("distance-from-target", distanceFromTarget);
+
+        double hubYaw = hubImu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        double pinpointHeading = drive.currentPosition.getHeading(AngleUnit.DEGREES);
+
+        telem.log("rev-hub-yaw-deg", hubYaw);
+        telem.log("pinpoint-heading-deg", pinpointHeading);
 
         // let the command scheduler do stuff
         CommandScheduler.getInstance().run();
