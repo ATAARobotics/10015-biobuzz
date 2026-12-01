@@ -47,7 +47,7 @@ public class Turret extends SubsystemBase {
     // there is a weird physical issues around the middle...compensate in software!
     public static double MIDDLE_RANGE = 20.0; // degrees
     public static double MIDDLE_DISCOUNT = 0.04; // how much F to subtract
-    // todo for league meet: figure out an "F" value for every 5 degrees around the turret
+    // todo for league tournament: figure out an "F" value for every 10 degrees around the turret
     // with a custom op-mode
 
     double servoPower;
@@ -93,6 +93,9 @@ public class Turret extends SubsystemBase {
         if (angle > 90) angle = 90;
         double targetHeading = angle + operatorOffset;
         control.setSetPoint(targetHeading);
+    }
+    public double relativeAngle() {
+        return control.getSetPoint();
     }
 
     public void faceFieldAngle(double fieldAngleDeg) {
