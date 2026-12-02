@@ -62,9 +62,9 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose endParkSolo = p.of(9.64,115,0); //Parking in zone at end alone
     //private final Pose controlParkFromGarden = p.of(41.09, 57.37, 90); //Control point for option where we don't go to other side
     //private final Pose parkOnEdge = p.of(8.25, 96.59,90); //Park closer to the edge to stay out of partner's way
-    private final Pose prepareToBumpPartner = p.of(10.25,64.16,270); //So we don't destroy them
+    private final Pose prepareToBumpPartner = p.of(14.25,64.16,270); //So we don't destroy them
     //private final Pose controlPointToPrepareToBumpPartner = p.of(41.09,57.37,90); //Exactly what it sounds like
-    private final Pose bumpPartner = p.of(13.25, 96.33, 270); //Push partner into park position
+    private final Pose bumpPartner = p.of(15, 96.33, 270); //Push partner into park position
 
 
     //far auto poses (includes poses for meet 1 and general far auto poses)
@@ -173,7 +173,7 @@ public abstract class Auto extends RobotBaseOp {
 
     private Command upSideAutoMeet2() {
         SequentialCommandGroup auto = new SequentialCommandGroup();
-        Pose shoot = p.of(37 + xOffset, yOffset + 11, 90); //general shooting position up side
+        Pose shoot = p.of(37 + xOffset, yOffset + 5, 90); //general shooting position up side
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
         auto.addCommands(lineTo(shoot, 2.0));
         auto.addCommands(new AutoShoot());
@@ -193,11 +193,11 @@ public abstract class Auto extends RobotBaseOp {
         auto.addCommands(new ParallelRaceGroup(intakeGarden, new WaitForFullIntake()));
 
         // regardless of who won the race above, stop the intake and go shoot
-        Pose checkTip = p.of(15 + xOffset, yOffset + 4.0, 220); //check if the hive has tipped or not
+        Pose checkTip = p.of(35 + xOffset, yOffset + 4.0, 230); //check if the hive has tipped or not
         auto.addCommands(new StopAutoIntake());
         auto.addCommands(new InstantCommand(transfer::setCrashBarNothing));
         auto.addCommands(lineTo(checkTip, 2.0));
-        intakeGarden.addCommands(new Delay(1.0));
+        auto.addCommands(new Delay(5.0));
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
 
         // can have control points "declared" in here like this if we want
@@ -210,7 +210,7 @@ public abstract class Auto extends RobotBaseOp {
         SequentialCommandGroup tipped = new SequentialCommandGroup();
         // if the hive has tipped already, we do this .. which goes to the other side
         tipped.addCommands(
-            lineTo(downShoot, 8.0),
+            curveTo(downShoot, p.of(0,24, 270),8.0),
             // should we also wait here??
             //new WaitForTip(TipDetector.TippedSide.SCORING),
             new AutoShoot(),

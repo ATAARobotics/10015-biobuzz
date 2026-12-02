@@ -108,7 +108,8 @@ public class Shooter extends SubsystemBase {
             return false;
         }
 
-        return Math.abs(targetRpm - averageRpm) <= RPM_TOLERANCE;
+      //  return Math.abs(targetRpm - averageRpm) <= RPM_TOLERANCE;
+        return(averageRpm >targetRpm  - RPM_TOLERANCE);
 	/*	
                 double measuredRpm = recentVelocity.getLast().velocity;
                 return Math.abs(targetRpm - measuredRpm) <= RPM_TOLERANCE;
