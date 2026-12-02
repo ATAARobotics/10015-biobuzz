@@ -3,6 +3,7 @@ import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.command.ConditionalCommand;
 import com.seattlesolvers.solverslib.command.InstantCommand;
+import com.seattlesolvers.solverslib.command.ParallelRaceGroup;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 import com.seattlesolvers.solverslib.command.Command;
@@ -24,15 +25,15 @@ public abstract class Auto extends RobotBaseOp {
     protected void bindDriverControls() {}
     protected void bindOperatorControls() {}
     public boolean isAuto() { return true; }
-    private final PoseFactory p = PoseFactory.degrees();
-    double xOffset = 8.124;
-    double yOffset = 8.649;
+    private static final PoseFactory p = PoseFactory.degrees();
+    static double xOffset = 8.124;
+    static double yOffset = 8.649;
     boolean noFarSide = false;
     //boolean pushToPark = false;
     boolean doubleCheck = true;
     //boolean basicNearAuto = false;
     //TODO:startposition
-    private final Pose startUp = p.of(46.5 - yOffset, xOffset, 180);//Starting Pose for side where hive is tipped up p.s. sidelength of a tile on the edge is 23.5inch
+    private static final Pose startUp = p.of(46.5 - yOffset, xOffset, 180);//Starting Pose for side where hive is tipped up p.s. sidelength of a tile on the edge is 23.5inch
     //private final Pose startMeet1 = p.of(19 - xOffset, 39 - yOffset, 0); //starting position up side
     private final Pose startDown = p.of(47 - xOffset, 141 - yOffset, 270); //starting position on down side
     //TODO:flower
@@ -46,7 +47,7 @@ public abstract class Auto extends RobotBaseOp {
     private final Pose gardenIntakeCorner = p.of(xOffset+0.5,yOffset+3,270); //getting into the corner for efficient garden intake
     private final Pose garden = p.of(11.5,12,260);//Pose to prepare to intake garden
     //TODO:shootposition
-//    private final Pose doubleCheckPartner = p.of(30+xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
+    private final Pose doubleCheckPartner = p.of(30+xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
     private final Pose shootUp = p.of(30 + xOffset, yOffset+12, 90); //general shooting position up side
     //private final Pose shootFar = p.of(58,118,270);//Shoot at the far side
     //private final Pose shootOtherBasket = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270); //shoot on the down side
@@ -63,7 +64,7 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose parkOnEdge = p.of(8.25, 96.59,90); //Park closer to the edge to stay out of partner's way
     private final Pose prepareToBumpPartner = p.of(10.25,64.16,270); //So we don't destroy them
     //private final Pose controlPointToPrepareToBumpPartner = p.of(41.09,57.37,90); //Exactly what it sounds like
-    private final Pose bumpPartner = p.of(10.25,96.33,270); //Push partner into park position
+    private final Pose bumpPartner = p.of(13.25, 96.33, 270); //Push partner into park position
 
 
     //far auto poses (includes poses for meet 1 and general far auto poses)
@@ -161,49 +162,61 @@ public abstract class Auto extends RobotBaseOp {
     protected Command lineTo(Pose dest, double seconds) {
         Command go = new FollowPathCommand(drive.follower, line(lastPosition, dest).linear(lastPosition, dest));
         lastPosition = dest;
-        return go.withTimeout(seconds * 1000); // this is in milliseconds
+        return go.withTimeout((long)(seconds * 1000)); // this is in milliseconds
     }
 
     protected Command curveTo(Pose dest, Pose control, double seconds) {
         Command go = new FollowPathCommand(drive.follower, curve(lastPosition, control, dest).linear(lastPosition, dest));
         lastPosition = dest;
-        return go.withTimeout(seconds * 1000); // this is in milliseconds
+        return go.withTimeout((long)(seconds * 1000)); // this is in milliseconds
     }
 
     private Command upSideAutoMeet2() {
         SequentialCommandGroup auto = new SequentialCommandGroup();
+        Pose shoot = p.of(37 + xOffset, yOffset + 11, 90); //general shooting position up side
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
-        auto.addCommands(lineTo(shootUp, 2.0));
+        auto.addCommands(lineTo(shoot, 2.0));
         auto.addCommands(new AutoShoot());
         auto.addCommands(new StartAutoIntake());
         // new we do a "race": if the intake fills up, we abort and go
         // shoot .. otherwise we do all the moves and then go shoot
         // whatever we got
         SequentialCommandGroup intakeGarden = new SequentialCommandGroup();
-        intakeGarden.addCommands(curveTo(garden, controlGarden, 2.0));
+        Pose preGarden = p.of(xOffset + 3.5, yOffset + 4.0, 260);
+        Pose inGarden = p.of(xOffset + 1.0, yOffset+2.0, 270);
+        Pose controlGarden = p.of(35.3, 36.9, 90); //Control point on way to pick up garden
+        intakeGarden.addCommands(curveTo(preGarden, controlGarden, 2.0));
         intakeGarden.addCommands(new Delay(0.5));
-        intakeGarden.addCommands(lineTo(gardenIntakeCorner, 2.0));
+        intakeGarden.addCommands(lineTo(inGarden, 2.0));
         intakeGarden.addCommands(new Delay(1.0));
 
         auto.addCommands(new ParallelRaceGroup(intakeGarden, new WaitForFullIntake()));
 
         // regardless of who won the race above, stop the intake and go shoot
+        Pose checkTip = p.of(15 + xOffset, yOffset + 4.0, 220); //check if the hive has tipped or not
         auto.addCommands(new StopAutoIntake());
         auto.addCommands(new InstantCommand(transfer::setCrashBarNothing));
-        auto.addCommands(lineTo(doubleCheckParner), 2.0);
+        auto.addCommands(lineTo(checkTip, 2.0));
+        intakeGarden.addCommands(new Delay(1.0));
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
+
+        // can have control points "declared" in here like this if we want
+        Pose controlPointShootUpToPush = p.of(24, 47, 90);
+
+        Pose downShoot = p.of(23.5+xOffset, 141.5 - yOffset - 12.0, 270);
 
         // once at double-check location we decide whether to shoot
         // from here, or drive to other side
         SequentialCommandGroup tipped = new SequentialCommandGroup();
         // if the hive has tipped already, we do this .. which goes to the other side
         tipped.addCommands(
-            lineTo(shootFar, 2.0),
+            lineTo(downShoot, 8.0),
             // should we also wait here??
             //new WaitForTip(TipDetector.TippedSide.SCORING),
             new AutoShoot(),
             new Delay(0.5),
-            curveTo(prepareToBumpPartner, controlPointShootFarToPush, 2.0),
+            // ...or we can just put control points "inline" like this too
+            curveTo(prepareToBumpPartner, p.of(50, 60.86, 270),  8.0),
             new WaitForElapsedTime(25.0),
             lineTo(bumpPartner, 5.0)
         );
@@ -212,15 +225,16 @@ public abstract class Auto extends RobotBaseOp {
         lastPosition = doubleCheckPartner;
         SequentialCommandGroup notTipped = new SequentialCommandGroup();
         notTipped.addCommands(
-            lineTo(shootUp, 2.0)
+            lineTo(shootUp, 2.0),
             new AutoShoot(),
             new Delay(0.5),
-            curveTo(prepareToBumpPartner, controlPointShootUpToPush, 2.0),
+            // push to park
+            curveTo(prepareToBumpPartner, controlPointShootUpToPush, 8.0),
             new WaitForElapsedTime(25.0),
             lineTo(bumpPartner, 5.0)
         );
         auto.addCommands(
-                new ConditionalCommand(tipped, notTipped, () -> {return (tipDetector.tip() == TipDetector.TippedSide.UNKNOWN);})
+                new ConditionalCommand(notTipped, tipped, () -> {return (tipDetector.tip() == TipDetector.TippedSide.SCORING);})
         );
         return auto;
     }
