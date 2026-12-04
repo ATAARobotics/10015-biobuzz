@@ -19,7 +19,7 @@ public class Turret extends SubsystemBase {
     Drive drive;
     CRServo turret;
     DcMotor melonEncoder;
-    public static double HARD_RESET_POWER = -0.25;
+    public static double HARD_RESET_POWER = -0.3;
     double blockedSamples = 0;
     double clearSamples = 0;
     boolean turretStopped;
@@ -27,10 +27,10 @@ public class Turret extends SubsystemBase {
     double previousTicks = 32000;
     boolean turretReseting = false;
     public PIDController control;
-    public static double turretP = 0.0053; //turret tuned nov 29
-    public static double turretI = 0.0;
-    public static double turretD = 0.0001;
-    public static double turretF = 0.123;
+    public static double turretP = 0.0075; //turret tuned dec 4
+    public static double turretI = 0.01;
+    public static double turretD = 0.0003;
+    public static double turretF = 0.1;
 
     // from static / manual tests, looking at telemetry data:
     // 0.10385 starts barely moving it from middle-ish
@@ -127,8 +127,8 @@ public class Turret extends SubsystemBase {
     }
 
     public void turretAutomatedReset() {
-        boolean blocked = !(ticksMoved < previousTicks);
-        if (blocked){
+        boolean moving = (ticksMoved > previousTicks);
+        if (!moving){
             blockedSamples ++;
             clearSamples = 0;
             if (blockedSamples > DEBOUNCE_TURRET_SAMPLES){

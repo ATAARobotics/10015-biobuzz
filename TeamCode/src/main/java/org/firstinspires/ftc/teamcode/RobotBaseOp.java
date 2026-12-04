@@ -537,6 +537,7 @@ public abstract class RobotBaseOp extends OpMode {
         telem.logBoth("distance-from-target", distanceFromTarget);
 
         double hubYaw = hubImu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        hubYaw += 180;
         double pinpointHeading = drive.currentPosition.getHeading(AngleUnit.DEGREES);
 
         telem.log("rev-hub-yaw-deg", hubYaw);

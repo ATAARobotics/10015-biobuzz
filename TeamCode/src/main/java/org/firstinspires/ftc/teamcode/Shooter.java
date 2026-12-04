@@ -16,7 +16,7 @@ import java.util.LinkedList;
 
 @Configurable
 public class Shooter extends SubsystemBase {
-    public static int DATA_POINTS = 30;
+    public static int DATA_POINTS = 5;
 
     class VelocityData {
         public double time;
@@ -32,10 +32,10 @@ public class Shooter extends SubsystemBase {
     SimpleMotorFeedforward rpmFeedforward;
 
     public static double RPM_DROP = 150.0;
-    public static double FF = 0.00033; //November 16 2026
-    public static double KS = 0.1;
-    public static double P = 0.0014; //November 16 2026
-    public static double I = 0.00012; //November 8 2026
+    public static double FF = 0.00028; //tuned on dec 4
+    public static double KS = 0;
+    public static double P = 0.0005;
+    public static double I = 0.0;
     public static double D = 0.0;
     public static double AVERAGE_EXPONENT = 1.2;
     LinkedList<Shooter.VelocityData> recentVelocity = null;
@@ -46,7 +46,7 @@ public class Shooter extends SubsystemBase {
     MotorEx motor2;
     double targetRpm = 0.0;
     double averageRpm = 0.0;
-    public static double SHOOT_RPM = 2350; // nov 21
+    public static double SHOOT_RPM = 2200; // dec 4
     private boolean shooting = false;
     double operatorTweak = 0;
     int shotCounter = 0;
@@ -59,7 +59,7 @@ public class Shooter extends SubsystemBase {
     boolean firstShot = true;
     HyperTelemetry telem;
     int loopCounter = 0;
-    public static double RPM_TOLERANCE = 200;
+    public static double RPM_TOLERANCE = 40;
 
     public Shooter(HardwareMap hardwareMap, HyperTelemetry telem) {
         this.telem = telem;
@@ -164,7 +164,7 @@ public class Shooter extends SubsystemBase {
                 shotCounterReady = true;
                 firstShot = false;
             }
-	}
+	    }
 	
 	if (targetRpm < 0) {
 	    targetRpm = 0;
