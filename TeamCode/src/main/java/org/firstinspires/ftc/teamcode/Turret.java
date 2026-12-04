@@ -19,7 +19,7 @@ public class Turret extends SubsystemBase {
     Drive drive;
     CRServo turret;
     DcMotor melonEncoder;
-    public static double HARD_RESET_POWER = 0.2;
+    public static double HARD_RESET_POWER = -0.25;
     double blockedSamples = 0;
     double clearSamples = 0;
     boolean turretStopped;
