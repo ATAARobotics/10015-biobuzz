@@ -164,25 +164,26 @@ public class Shooter extends SubsystemBase {
                 shotCounterReady = true;
                 firstShot = false;
             }
-            rpmController.setSetPoint(targetRpm);
+	}
+	
+	if (targetRpm < 0) {
+	    targetRpm = 0;
+	}
+	rpmController.setSetPoint(targetRpm);
 
-            motorPower = rpmController.calculate(v); //calculates error between setpoint/targetRpm and
-            //current rpm, then finds the pid output
+	motorPower = rpmController.calculate(v); //calculates error between setpoint/targetRpm and
+	//current rpm, then finds the pid output
 
-            if (targetRpm < 0) {
-                targetRpm = 0;
-            }
-            // add in feed forward
-            motorPower += rpmFeedforward.calculate(targetRpm);
+	// add in feed forward
+	motorPower += rpmFeedforward.calculate(targetRpm);
 
-            // Clamp power between 0.0 and 1.0
-            motorPower = Math.max(0.0, Math.min(1.0, motorPower));
-            motor.set(motorPower);
+	// Clamp power between 0.0 and 1.0
+	motorPower = Math.max(0.0, Math.min(1.0, motorPower));
+	motor.set(motorPower);
 
-            telem.log("shooter-motor-power", motorPower);
-            telem.log("shooter-rpm-instant", v);
-            telem.log("shooter-rpm-average", averageRpm);
-            telem.log("shooter-rpm-target", targetRpm);
-        }
+	telem.log("shooter-motor-power", motorPower);
+	telem.log("shooter-rpm-instant", v);
+	telem.log("shooter-rpm-average", averageRpm);
+	telem.log("shooter-rpm-target", targetRpm);
     }
 }

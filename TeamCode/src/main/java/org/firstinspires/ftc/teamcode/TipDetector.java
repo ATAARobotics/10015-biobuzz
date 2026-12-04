@@ -27,35 +27,36 @@ public class TipDetector extends SubsystemBase {
     public TippedSide tip(){
         return tippedSide;
     }
-        public void periodic () {
+
+    public void periodic () {
         if (tags == null){
             return;
         }
-            tippedSide = TippedSide.UNKNOWN;
-            telem.log("Detections", tags.getDetections().size());
-            for (AprilTagDetection tag : tags.getDetections()) {
+        tippedSide = TippedSide.UNKNOWN;
+        telem.log("Detections", tags.getDetections().size());
+        for (AprilTagDetection tag : tags.getDetections()) {
 
-                if (tag.ftcPose == null) continue;
+            if (tag.ftcPose == null) continue;
 
-                if (tag instanceof AprilTagClusterDetection) {
-                    AprilTagClusterDetection cluster = (AprilTagClusterDetection) tag;
-                    telem.log("Cluster", cluster.metadata.name);
-                    if (cluster.metadata.name.startsWith("B") && alliance == RobotBaseOp.Alliance.BLUE) {
-                        if (drive.getPosition().getY(DistanceUnit.INCH) < 48 && cluster.metadata.shortName.contains("SCORING")) {
-                            tippedSide = TippedSide.SCORING; //Backwards from red side because we are saying blue near side is diagonal from red
-                        } else if (drive.getPosition().getY(DistanceUnit.INCH) > 96 && cluster.metadata.shortName.contains("AUDIENCE")) {
-                            tippedSide = TippedSide.AUDIENCE;
-                        }
-                    } else if (cluster.metadata.name.startsWith("R") && alliance == RobotBaseOp.Alliance.RED) {
-                        if (drive.getPosition().getY(DistanceUnit.INCH) < 48 && cluster.metadata.shortName.contains("AUDIENCE")) {
-                            tippedSide = TippedSide.AUDIENCE;
-                        } else if (drive.getPosition().getY(DistanceUnit.INCH) > 96 && cluster.metadata.shortName.contains("SCORING")) {
-                            tippedSide = TippedSide.SCORING;
-                        }
+            if (tag instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection cluster = (AprilTagClusterDetection) tag;
+                telem.log("Cluster", cluster.metadata.name);
+                if (cluster.metadata.name.startsWith("B") && alliance == RobotBaseOp.Alliance.BLUE) {
+                    if (drive.getPosition().getY(DistanceUnit.INCH) < 48 && cluster.metadata.shortName.contains("SCORING")) {
+                        tippedSide = TippedSide.SCORING; //Backwards from red side because we are saying blue near side is diagonal from red
+                    } else if (drive.getPosition().getY(DistanceUnit.INCH) > 96 && cluster.metadata.shortName.contains("AUDIENCE")) {
+                        tippedSide = TippedSide.AUDIENCE;
+                    }
+                } else if (cluster.metadata.name.startsWith("R") && alliance == RobotBaseOp.Alliance.RED) {
+                    if (drive.getPosition().getY(DistanceUnit.INCH) < 48 && cluster.metadata.shortName.contains("AUDIENCE")) {
+                        tippedSide = TippedSide.AUDIENCE;
+                    } else if (drive.getPosition().getY(DistanceUnit.INCH) > 96 && cluster.metadata.shortName.contains("SCORING")) {
+                        tippedSide = TippedSide.SCORING;
                     }
                 }
             }
-            telem.log("tip-side", tippedSide);
         }
+        telem.log("tip-side", tippedSide);
     }
+}
 
