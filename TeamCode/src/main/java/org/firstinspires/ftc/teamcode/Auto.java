@@ -36,7 +36,7 @@ public abstract class Auto extends RobotBaseOp {
     //TODO:startposition
     private static final Pose startUp = p.of(46.5 - yOffset, xOffset, 180);//Starting Pose for side where hive is tipped up p.s. sidelength of a tile on the edge is 23.5inch
     //private final Pose startMeet1 = p.of(19 - xOffset, 39 - yOffset, 0); //starting position up side
-    private final Pose startDown = p.of(47 - xOffset, 141 - yOffset, 270); //starting position on down side
+    private final Pose startDown = p.of(xOffset, 141 - yOffset, 270); //starting position on down side
     //TODO:flower
   /*
   private final Pose controlPointSharedBetweenShootAndFlower = p.of(52, 85, 270); //control point between shoot position and flower intake
@@ -55,7 +55,7 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose shootFarControlPoint = p.of(32.1,135.8,270); // control point when driving from garden to far shoot
     private final Pose checkAprilTag = p.of(47.5, 118, 100); //waiting to see april tag (to know if hive has tipped)
     //private final Pose shootFar = p.of(60.96, 125, 270); old coordiantes for shootfar
-    private final Pose shootFar = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270);
+    private final Pose shootFar = p.of(48.45, 127.26, 270);
     //TODO:park
     private final Pose park = p.of(13.0, 115.3, 270); //park down side TODO: parkMeet1 and parkFar can be the same?
     //private final Pose parkMeet1 = p.of(9.65+8, 117.57, 0); //parking position from down side //TODO: parkMeet1 and parkFar can be the same?
@@ -151,6 +151,13 @@ public abstract class Auto extends RobotBaseOp {
     private Path aprilTagToshootPreloads(){
         return line(checkAprilTag, shootFar).linear(checkAprilTag,shootFar);
     }
+    private Path startToDownShoot(){
+        return line(startDown, shootFar).linear(startDown, shootFar);
+    }
+    private Path downShootToPark(){
+        Pose parkFar = p.of(16, 120, 0);
+        return line(shootFar, parkFar).linear(shootFar, parkFar);
+    }
    /*private Path shootPreloadsToPark(){
        return line(shootFar, park).linear(shootFar,park);
    }
@@ -159,6 +166,7 @@ public abstract class Auto extends RobotBaseOp {
     // prototyping a more concise and easier to read + modify method
     // we keep a "static" of the "last pose we did" so we can do "lineTo()" etc
     // ...a bit of magic, but makes it nice
+
 
     private static Pose lastPosition = startUp;
 
@@ -321,6 +329,15 @@ public abstract class Auto extends RobotBaseOp {
       return autoDown;
        */
     }
+    private Command meetTwoDown(){
+        SequentialCommandGroup meetTwoDown = new SequentialCommandGroup();
+        meetTwoDown.addCommands(new InstantCommand(transfer::setCrashBarPollen).withTimeout(2000));
+        meetTwoDown.addCommands(new Delay(24));
+        meetTwoDown.addCommands(new FollowPathCommand(drive.follower, startToDownShoot()).withTimeout(2000));
+        meetTwoDown.addCommands(new AutoShoot());
+        meetTwoDown.addCommands(new FollowPathCommand(drive.follower, downShootToPark()).withTimeout(2000));
+        return meetTwoDown;
+    }
     private final Pose testStart = p.of(73-xOffset, yOffset, 90);
     private final Pose testEnd = p.of(73-xOffset, 120, 90);
     private Path testPath(){
@@ -383,7 +400,7 @@ public abstract class Auto extends RobotBaseOp {
             CommandScheduler.getInstance().schedule(upSideAutoMeet2());
         }
         else if(getStartZone() == StartZone.DOWN){
-            CommandScheduler.getInstance().schedule(autoRoutineDown());
+            CommandScheduler.getInstance().schedule(meetTwoDown());
         }
         //  CommandScheduler.getInstance().schedule(test());
     }
