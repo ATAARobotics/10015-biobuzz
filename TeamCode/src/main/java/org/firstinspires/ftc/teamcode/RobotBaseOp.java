@@ -183,7 +183,8 @@ public abstract class RobotBaseOp extends OpMode {
           "Webcam 1"))
           .build();*/
 
-        telemetry.setMsTransmissionInterval(20);   // Speed up telemetry updates for debugging.
+        telemetry.setMsTransmissionInterval(250);   // Speed up telemetry updates for debugging.
+        //transmission interval is usual set to 20, but we believe this is a cause to our dc issues.
         telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE);
     }
 
