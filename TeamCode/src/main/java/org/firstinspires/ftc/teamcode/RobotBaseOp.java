@@ -211,9 +211,9 @@ public abstract class RobotBaseOp extends OpMode {
         telem.log("time", time);
         telem.log("battery", battery.getVoltage());
         telem.log("alliance", getAlliance());
-        telem.logBoth("X", drive.currentPosition.getX(DistanceUnit.INCH));
-        telem.logBoth("Y", drive.currentPosition.getY(DistanceUnit.INCH));
-        telem.logBoth("heading", drive.currentPosition.getHeading(AngleUnit.DEGREES));
+        telem.logBoth("X", drive.currentPosition.x());
+        telem.logBoth("Y", drive.currentPosition.y());
+        telem.logBoth("heading", Math.toDegrees(drive.currentPosition.heading()));
         telem.logBoth("Operator rpm tweak", shooter.operatorTweak);
         telem.logBoth("Operator turret tweak", turret.operatorOffset);
         telem.logBoth("Auto Aim", turretAutoAim);
@@ -242,9 +242,6 @@ public abstract class RobotBaseOp extends OpMode {
             }
         }
         if (isPanic()) {
-            double x = drive.getPosition().getX(DistanceUnit.INCH);
-            double y = drive.getPosition().getY(DistanceUnit.INCH);
-            double heading = drive.getPosition().getHeading(AngleUnit.RADIANS);
 
             drive.follower.setPose(new Pose(0, 0, Math.toRadians(90)));
         }
@@ -505,26 +502,29 @@ public abstract class RobotBaseOp extends OpMode {
         readControls();
         readSensors();
 
-        double robotHeading = drive.getPosition().getHeading(AngleUnit.DEGREES);
-        double robotX = drive.getPosition().getX(DistanceUnit.INCH);
-        double robotY = drive.getPosition().getY(DistanceUnit.INCH);
+        double robotHeading = drive.getPosition().heading();
+        double robotX = drive.getPosition().x();
+        double robotY = drive.getPosition().y();
 
         double targetY;
         TARGET_Y_DOWNSIDE = 141.5 - TARGET_Y_UPSIDE;
-        if (drive.getPosition().getY(DistanceUnit.INCH) > 70.75){
+        if (drive.getPosition().y() > 70.75){
             targetY = TARGET_Y_DOWNSIDE;
         } else{
             targetY = TARGET_Y_UPSIDE;
         }
 
         if (turretAutoAim) {
-            turretX = robotX - (ROBOT_CENTER_TO_TURRET * Math.cos(Math.toRadians(robotHeading)));
-            turretY = robotY - (ROBOT_CENTER_TO_TURRET * Math.sin(Math.toRadians(robotHeading)));
+            turretX = robotX - (ROBOT_CENTER_TO_TURRET * Math.cos(robotHeading));
+            turretY = robotY - (ROBOT_CENTER_TO_TURRET * Math.sin(robotHeading));
             telem.log("turret-x", turretX);
             telem.log("turret-y", turretY);
             telem.log("panic-mode", isPanic());
 
             geometricTargetHeading = Math.toDegrees(Math.atan2(targetY - turretY, TARGET_X - turretX));
+            if (geometricTargetHeading < 0.0){
+                geometricTargetHeading += 360;
+            }
             telem.log("turret-raw-target", geometricTargetHeading);
             if (!isAuto()) {
                 turret.faceFieldAngle(geometricTargetHeading);
@@ -538,10 +538,8 @@ public abstract class RobotBaseOp extends OpMode {
 
         double hubYaw = hubImu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
         hubYaw += 180;
-        double pinpointHeading = drive.currentPosition.getHeading(AngleUnit.DEGREES);
 
         telem.log("rev-hub-yaw-deg", hubYaw);
-        telem.log("pinpoint-heading-deg", pinpointHeading);
 
         // let the command scheduler do stuff
         CommandScheduler.getInstance().run();

@@ -104,7 +104,7 @@ public class Turret extends SubsystemBase {
     }
 
     public void faceFieldAngle(double fieldAngleDeg) {
-        double robotHeading = drive.getPosition().getHeading(AngleUnit.DEGREES);
+        double robotHeading = Math.toDegrees(drive.getPosition().heading());
         double robotRelative = fieldAngleDeg - robotHeading;
 
         // Reuse existing robot-relative method
