@@ -212,7 +212,7 @@ public abstract class Auto extends RobotBaseOp {
         SequentialCommandGroup tipped = new SequentialCommandGroup();
         // if the hive has tipped already, we do this .. which goes to the other side
         tipped.addCommands(
-            curveTo(downShoot, p.of(0,24, 270),8.0),
+            curveTo(downShoot, p.of(10,24, 270),8.0),
             // should we also wait here??
             //new WaitForTip(TipDetector.TippedSide.SCORING),
             new AutoShoot(),

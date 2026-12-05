@@ -4,6 +4,7 @@ import com.pedropathing.controllers.PIDController;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.math.Pose;
 import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
@@ -30,7 +31,7 @@ public class Drive extends SubsystemBase {
     Follower follower;
     DrivePowers powers;
 
-    public Pose2D currentPosition;
+    public Pose currentPosition;
 
     boolean isRedAlliance;
     boolean isAuto;
@@ -87,14 +88,8 @@ public class Drive extends SubsystemBase {
         drivebase.stop();
     }
 
-    public void setPosition(Pose2D pose) {
-        pinpoint.setPosition(pose);
-        currentPosition = pose;
-        //desiredHeading = pose.getHeading(AngleUnit.DEGREES);
-    }
-
-    public Pose2D getPosition() {
-        return pinpoint.getPosition();
+    public Pose getPosition() {
+        return currentPosition;
     }
     public double blueXToRedX(double x){
         x = -x + 141;
@@ -119,6 +114,87 @@ public class Drive extends SubsystemBase {
     }
     public void resetHeading(double heading){
         follower.setHeading(Math.toRadians(heading));
+    }
+    public void cornerReset(){
+        int angleFaced;
+        if (currentPosition.heading() < 135 && currentPosition.heading() > 45){
+            angleFaced = 0;
+        } else if(currentPosition.heading() < 45 && currentPosition.heading() > 315){
+            angleFaced = 1;
+        } else if(currentPosition.heading() < 225 && currentPosition.heading() > 315){
+            angleFaced = 2;
+        } else{
+            angleFaced = 3;
+        }
+
+        if (currentPosition.y() > 70.75){
+            if (currentPosition.x() < 70.75){
+              //  top left
+                if (angleFaced == 0){
+                    follower.setPose(new Pose(8.124, 130.817));
+                   //facing north
+                } else if (angleFaced == 1){
+                    follower.setPose(new Pose(8.649, 133.376));
+                    //facing east
+                } else if (angleFaced == 2){
+                    follower.setPose(new Pose(8.124, 132.851));
+                    //facing south
+                } else{
+                    follower.setPose(new Pose(11.313, 133.376));
+                    //facing west
+                }
+
+            } else{
+                // top right
+                if (angleFaced == 0){
+                    follower.setPose(new Pose(133.376, 130.187));
+                    //facing north
+                } else if (angleFaced == 1){
+                    follower.setPose(new Pose(130.187, 133.376));
+                    //facing east
+                } else if (angleFaced == 2){
+                    follower.setPose(new Pose(130.187, 133.376));
+                    //facing south
+                } else{
+                    follower.setPose(new Pose(132.851, 133.376));
+                    //facing west
+                }
+            }
+        }
+        else {
+            if (currentPosition.x() < 70.75){
+                //bottom left
+                if (angleFaced == 0){
+                    follower.setPose(new Pose(8.124,8.649));
+                    //facing north
+                } else if (angleFaced == 1){
+                    follower.setPose(new Pose(8.649,8.124));
+                    //facing east
+                } else if (angleFaced == 2){
+                    follower.setPose(new Pose(8.124, 11.313));
+                    //facing south
+                } else{
+                    follower.setPose(new Pose(11.313, 8.124));
+                    //facing west
+                }
+            } else{
+               // bottom right
+                if (angleFaced == 0){
+                    follower.setPose(new Pose(133.376, 8.649));
+                    //facing north
+                } else if (angleFaced == 1){
+                    follower.setPose(new Pose(130.187, 8.124));
+                    //facing east
+                } else if (angleFaced == 2){
+                    follower.setPose(new Pose(133.376, 11.313));
+                    //facing south
+                } else{
+                    follower.setPose(new Pose(132.851, 8.124));
+                    //facing west
+                }
+            }
+
+        }
     }
 
     // all interaction with gamepads should go through this inner class
@@ -157,7 +233,8 @@ public class Drive extends SubsystemBase {
     public void readSensors(double time) {
         // Get the latest pose, which includes the x and y coordinates, plus the heading angle
         pinpoint.update();
-        currentPosition = pinpoint.getPosition();
+        follower.localizer.update();
+        currentPosition = follower.pose();
     }
 
     @Override
@@ -199,7 +276,7 @@ public class Drive extends SubsystemBase {
 
         drivebase.setMaxSpeed(turbo ? TURBO_SPEED: MAX_SPEED);
         follower.update();
-        //drivebase.driveFieldCentric(strafe, forward, autoTurn, currentPosition.getHeading(AngleUnit.DEGREES), false);
+        //drivebase.driveFieldCentric(strafe, forward, autoTurn, currentPosition.heading(), false);
     }
 
     // copied from PedroPathing because it's private
