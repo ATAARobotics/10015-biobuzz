@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<Robot type="FirstInspires-FTC">
+    <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
+        <LynxModule name="Expansion Hub 2" port="2">
+            <goBILDA5201SeriesMotor name="intake" port="0" />
+            <goBILDA5201SeriesMotor name="transfer" port="1" />
+            <goBILDA5201SeriesMotor name="shooter" port="2" />
+            <ContinuousRotationServo name="turret" port="0" />
+            <Servo name="indicator" port="3" />
+            <Servo name="crashBar2" port="5" />
+        </LynxModule>
+        <LynxModule name="Control Hub" port="173">
+            <goBILDA5201SeriesMotor name="fl" port="0" />
+            <goBILDA5201SeriesMotor name="fr" port="1" />
+            <goBILDA5201SeriesMotor name="bl" port="2" />
+            <goBILDA5201SeriesMotor name="br" port="3" />
+            <Servo name="crashBar1" port="0" />
+            <Servo name="pollenBlocker" port="5" />
+            <AnalogInput name="beam_break" port="3" />
+            <goBILDAPinpoint name="pinpoint" port="0" bus="1" />
+            <LynxEmbeddedIMU name="imu" port="0" bus="0" />
+        </LynxModule>
+    </LynxUsbDevice>
+    <Webcam name="Webcam 1" serialNumber="73C31580" />
+</Robot>
