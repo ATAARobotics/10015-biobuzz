@@ -22,6 +22,7 @@ import com.pedropathing.paths.Path;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 @Configurable
 public abstract class Auto extends RobotBaseOp {
+    double startingTIme;
     protected void bindDriverControls() {}
     protected void bindOperatorControls() {}
     public boolean isAuto() { return true; }
@@ -96,11 +97,12 @@ public abstract class Auto extends RobotBaseOp {
 
     class WaitForElapsedTime extends CommandBase {
         double timeTarget;
+
         public WaitForElapsedTime(double target) {
             this.timeTarget = target;
         }
         public boolean isFinished(){
-            return time >= timeTarget;
+            return (time-startingTIme) >= timeTarget;
         }
     }
     private Path goToNearShoot(){
@@ -365,10 +367,12 @@ public abstract class Auto extends RobotBaseOp {
         //  telemetry.addData("Don't shoot on the other side (when upside) \n Dpad up to turn on, b to turn off", noFarSide);
         // telemetry.addData("Push partner. DPAD DOWN to enable, A to disable", pushToPark);
         //   telemetry.addData("Meet 1 with partner. DPAD LEFT to enable, Y to disable.", doubleCheck);
+        telemetry.addData("time: ", time);
         telemetry.update();
     }
     @Override
     public void start() {
+        startingTIme = time;
         super.start();
         OpmodeStorage.autoRan=true;
         if(getStartZone() == StartZone.UP){
