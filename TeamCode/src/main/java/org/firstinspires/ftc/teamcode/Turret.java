@@ -27,7 +27,7 @@ public class Turret extends SubsystemBase {
     double previousTicks = 32000;
     boolean turretReseting = false;
     public PIDController control;
-    public static double turretP = 0.0075; //turret tuned dec 4
+    public static double turretP = 0.006; //turret tuned dec 5
     public static double turretI = 0.01;
     public static double turretD = 0.0003;
     public static double turretF = 0.1;
