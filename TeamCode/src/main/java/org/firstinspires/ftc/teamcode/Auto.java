@@ -197,7 +197,7 @@ public abstract class Auto extends RobotBaseOp {
         auto.addCommands(new StopAutoIntake());
         auto.addCommands(new InstantCommand(transfer::setCrashBarNothing));
         auto.addCommands(lineTo(checkTip, 2.0));
-        auto.addCommands(new Delay(5.0));
+        auto.addCommands(new Delay(1.0));
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
 
         // can have control points "declared" in here like this if we want

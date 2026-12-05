@@ -46,7 +46,7 @@ public class Shooter extends SubsystemBase {
     MotorEx motor2;
     double targetRpm = 0.0;
     double averageRpm = 0.0;
-    public static double SHOOT_RPM = 2200; // dec 4
+    public static double SHOOT_RPM = 2250; // dec 4
     private boolean shooting = false;
     double operatorTweak = 0;
     int shotCounter = 0;
