@@ -27,7 +27,7 @@ public class Turret extends SubsystemBase {
     double previousTicks = 32000;
     boolean turretReseting = false;
     public PIDController control;
-    public static double turretP = 0.0075; //turret tuned dec 4
+    public static double turretP = 0.006; //turret tuned dec 5
     public static double turretI = 0.01;
     public static double turretD = 0.0003;
     public static double turretF = 0.1;
@@ -39,7 +39,7 @@ public class Turret extends SubsystemBase {
 
     public static double FRICTION_BOOST_THRESHOLD = 0.0001;
     public static double ALIGNMENT_TOLERANCE = 4.0; // degrees (for "isReady")
-    public static double MANUAL_DIVISOR = 15;
+    public static double MANUAL_DIVISOR = 5;
     public static double overridePower = 0.0;
     public static double TOLERANCE = 0.75; // degrees
     public static double DEBUG_TARGET = 0.0;
@@ -104,7 +104,7 @@ public class Turret extends SubsystemBase {
     }
 
     public void faceFieldAngle(double fieldAngleDeg) {
-        double robotHeading = drive.getPosition().getHeading(AngleUnit.DEGREES);
+        double robotHeading = Math.toDegrees(drive.getPosition().heading());
         double robotRelative = fieldAngleDeg - robotHeading;
 
         // Reuse existing robot-relative method

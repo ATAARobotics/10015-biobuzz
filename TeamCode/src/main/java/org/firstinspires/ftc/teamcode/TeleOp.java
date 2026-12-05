@@ -33,6 +33,7 @@ public abstract class TeleOp extends RobotBaseOp {
         driver.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT).whenPressed(new InstantCommand(() -> {drive.resetHeading(270);}));
         driver.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(new InstantCommand(() -> {drive.resetHeading(180);}));
         driver.getGamepadButton(GamepadKeys.Button.DPAD_LEFT).whenPressed(new InstantCommand(() -> {drive.resetHeading(90);}));
+        driver.getGamepadButton(GamepadKeys.Button.X).whenPressed(new InstantCommand(drive::cornerReset));
     }
 
     protected void bindOperatorControls() {
@@ -53,7 +54,7 @@ public abstract class TeleOp extends RobotBaseOp {
         operator.getGamepadButton(GamepadKeys.Button.Y).whenPressed(new InstantCommand(() -> {turret.faceRobotAngle(0);}));
         operator.getGamepadButton(GamepadKeys.Button.X).whenPressed(new InstantCommand(() -> {turret.faceRobotAngle(90);}));
         operator.getGamepadButton(GamepadKeys.Button.RIGHT_STICK_BUTTON).whenPressed(new InstantCommand(() -> {transfer.stopTransfer(); transfer.stopIntake(); shooter.stopRpm(); turret.faceRobotAngle(90);}));
-        operator.getGamepadButton(GamepadKeys.Button.LEFT_STICK_BUTTON).whenPressed(new InstantCommand(turret::turretHardReset));
-        //CommandScheduler.getInstance().setDefaultCommand(turret, turret.new HumanInputs(operator));
+      //  operator.getGamepadButton(GamepadKeys.Button.LEFT_STICK_BUTTON).whenPressed(new InstantCommand(turret::turretHardReset));
+        CommandScheduler.getInstance().setDefaultCommand(turret, turret.new HumanInputs(operator));
     }
 }
