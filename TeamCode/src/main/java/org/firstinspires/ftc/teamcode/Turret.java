@@ -39,7 +39,7 @@ public class Turret extends SubsystemBase {
 
     public static double FRICTION_BOOST_THRESHOLD = 0.0001;
     public static double ALIGNMENT_TOLERANCE = 4.0; // degrees (for "isReady")
-    public static double MANUAL_DIVISOR = 15;
+    public static double MANUAL_DIVISOR = 5;
     public static double overridePower = 0.0;
     public static double TOLERANCE = 0.75; // degrees
     public static double DEBUG_TARGET = 0.0;

@@ -527,7 +527,7 @@ public abstract class RobotBaseOp extends OpMode {
             }
             telem.log("turret-raw-target", geometricTargetHeading);
             if (!isAuto()) {
-                turret.faceFieldAngle(geometricTargetHeading);
+            //    turret.faceFieldAngle(geometricTargetHeading);
             }
         }
 
