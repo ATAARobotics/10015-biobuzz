@@ -42,6 +42,8 @@ import java.util.List;
 
 @Configurable
 public abstract class RobotBaseOp extends OpMode {
+    public static boolean MEASURE_AMPS = false;
+
     double xOffset = 8.124;
     double yOffset = 8.649;
     public static double TARGET_X = 58.2;

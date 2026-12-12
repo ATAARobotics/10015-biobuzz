@@ -5,6 +5,7 @@ import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
@@ -13,9 +14,11 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
+import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -25,6 +28,7 @@ import com.pedropathing.controllers.Controller;
 public class Drive extends SubsystemBase {
     public static double MAX_SPEED = 0.67;
     public static double TURBO_SPEED = 1.0;
+
     boolean turbo = false;
     MecanumDrive drivebase;
     GoBildaPinpointDriver pinpoint;
@@ -49,6 +53,11 @@ public class Drive extends SubsystemBase {
     double targetAngle = Math.toRadians(180);
     HyperTelemetry telem;
 
+    MotorEx motor_fl;
+    MotorEx motor_fr;
+    MotorEx motor_bl;
+    MotorEx motor_br;
+
     double xOffset = 8.124; //from side edge to center of the robot. Nov 11 2026
     double yOffset = 8.649; //from top edge to center of the robot, not including crash bar. Nov 11 2026
     
@@ -57,10 +66,10 @@ public class Drive extends SubsystemBase {
         this.isAuto = isAuto;
         this.telem = telem;
 
-        Motor motor_fl = new Motor(hardwareMap, "fl", Motor.GoBILDA.RPM_435); //port 0
-        Motor motor_fr = new Motor(hardwareMap, "fr", Motor.GoBILDA.RPM_435); //port 1
-        Motor motor_bl = new Motor(hardwareMap, "bl", Motor.GoBILDA.RPM_435); //port 2
-        Motor motor_br = new Motor(hardwareMap, "br", Motor.GoBILDA.RPM_435); //port 3
+        motor_fl = new MotorEx(hardwareMap, "fl", Motor.GoBILDA.RPM_435); //port 0
+        motor_fr = new MotorEx(hardwareMap, "fr", Motor.GoBILDA.RPM_435); //port 1
+        motor_bl = new MotorEx(hardwareMap, "bl", Motor.GoBILDA.RPM_435); //port 2
+        motor_br = new MotorEx(hardwareMap, "br", Motor.GoBILDA.RPM_435); //port 3
         motor_fr.setInverted(true);
         motor_br.setInverted(true);
         drivebase = new MecanumDrive(false, motor_fl, motor_fr, motor_bl, motor_br);
@@ -235,6 +244,15 @@ public class Drive extends SubsystemBase {
         pinpoint.update();
         follower.localizer.update();
         currentPosition = follower.pose();
+
+	// this is slow and not part of bulk reads so we don't want to
+	// do it all the time
+	if (RobotBaseOp.MEASURE_AMPS) {
+	    telem.log("fl-power", ((DcMotorEx)motor_fl.motor).getCurrent(CurrentUnit.MILLIAMPS));
+	    telem.log("fr-power", ((DcMotorEx)motor_fr.motor).getCurrent(CurrentUnit.MILLIAMPS));
+	    telem.log("bl-power", ((DcMotorEx)motor_bl.motor).getCurrent(CurrentUnit.MILLIAMPS));
+	    telem.log("br-power", ((DcMotorEx)motor_br.motor).getCurrent(CurrentUnit.MILLIAMPS));
+	}
     }
 
     @Override

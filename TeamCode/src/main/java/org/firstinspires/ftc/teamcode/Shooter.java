@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.seattlesolvers.solverslib.command.CommandBase;
@@ -11,6 +12,8 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import com.seattlesolvers.solverslib.util.Timing;
+
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 import java.util.LinkedList;
 
@@ -181,6 +184,9 @@ public class Shooter extends SubsystemBase {
 	motorPower = Math.max(0.0, Math.min(1.0, motorPower));
 	motor.set(motorPower);
 
+	if (RobotBaseOp.MEASURE_AMPS) {
+	    telem.log("shooter-power", ((DcMotorEx)motor.motor).getCurrent(CurrentUnit.MILLIAMPS));
+	}
 	telem.log("shooter-motor-power", motorPower);
 	telem.log("shooter-rpm-instant", v);
 	telem.log("shooter-rpm-average", averageRpm);
