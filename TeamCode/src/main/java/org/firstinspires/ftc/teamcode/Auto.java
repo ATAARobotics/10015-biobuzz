@@ -38,12 +38,12 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose startMeet1 = p.of(19 - xOffset, 39 - yOffset, 0); //starting position up side
     private final Pose startDown = p.of(xOffset, 141 - yOffset, 270); //starting position on down side
     //TODO:flower
-  /*
+
   private final Pose controlPointSharedBetweenShootAndFlower = p.of(52, 85, 270); //control point between shoot position and flower intake
   private final Pose flowerIntakeFar = p.of(47.13, 126, 90); //flower intake down side (across from the hive)
   private final Pose farFlowerPickUp = p.of(46.4,122,90);//Pick up the flower at the far side
   private final Pose pointTowardsFlower = p.of(58,118.1,90); //rotate to point towards flower
-  */
+
     //TODO:garden
     private final Pose gardenIntakeCorner = p.of(xOffset+0.5,yOffset+3,270); //getting into the corner for efficient garden intake
     private final Pose garden = p.of(11.5,12,260);//Pose to prepare to intake garden
