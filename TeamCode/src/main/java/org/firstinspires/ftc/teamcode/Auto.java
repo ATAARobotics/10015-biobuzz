@@ -55,7 +55,7 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose shootFarControlPoint = p.of(32.1,135.8,270); // control point when driving from garden to far shoot
     private final Pose checkAprilTag = p.of(47.5, 118, 100); //waiting to see april tag (to know if hive has tipped)
     //private final Pose shootFar = p.of(60.96, 125, 270); old coordiantes for shootfar
-    private final Pose shootFar = p.of(48.45, 127.26, 270);
+    private final Pose shootFar = p.of(48.45, 124.26, 270);
     //TODO:park
     private final Pose park = p.of(13.0, 115.3, 270); //park down side TODO: parkMeet1 and parkFar can be the same?
     //private final Pose parkMeet1 = p.of(9.65+8, 117.57, 0); //parking position from down side //TODO: parkMeet1 and parkFar can be the same?
@@ -65,7 +65,7 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose parkOnEdge = p.of(8.25, 96.59,90); //Park closer to the edge to stay out of partner's way
     private final Pose prepareToBumpPartner = p.of(15.25,64.16,270); //So we don't destroy them
     //private final Pose controlPointToPrepareToBumpPartner = p.of(41.09,57.37,90); //Exactly what it sounds like
-    private final Pose bumpPartner = p.of(16, 96.33, 270); //Push partner into park position
+    private final Pose bumpPartner = p.of(16, 93.33, 270); //Push partner into park position
 
 
     //far auto poses (includes poses for meet 1 and general far auto poses)
@@ -155,7 +155,7 @@ public abstract class Auto extends RobotBaseOp {
         return line(startDown, shootFar).linear(startDown, shootFar);
     }
     private Path downShootToPark(){
-        Pose parkFar = p.of(16, 120, 0);
+        Pose parkFar = p.of(16, 123, 0);
         return line(shootFar, parkFar).linear(shootFar, parkFar);
     }
    /*private Path shootPreloadsToPark(){
@@ -332,7 +332,7 @@ public abstract class Auto extends RobotBaseOp {
     private Command meetTwoDown(){
         SequentialCommandGroup meetTwoDown = new SequentialCommandGroup();
         meetTwoDown.addCommands(new InstantCommand(transfer::setCrashBarPollen).withTimeout(2000));
-        meetTwoDown.addCommands(new Delay(24));
+        meetTwoDown.addCommands(new Delay(23));
         meetTwoDown.addCommands(new FollowPathCommand(drive.follower, startToDownShoot()).withTimeout(2000));
         meetTwoDown.addCommands(new AutoShoot());
         meetTwoDown.addCommands(new FollowPathCommand(drive.follower, downShootToPark()).withTimeout(2000));

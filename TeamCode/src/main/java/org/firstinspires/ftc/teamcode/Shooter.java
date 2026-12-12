@@ -78,11 +78,11 @@ public class Shooter extends SubsystemBase {
     }
 
     public void rpmUp() {
-        operatorTweak += 50;
+        operatorTweak += 25;
     }
 
     public void rpmDown() {
-        operatorTweak -= 50;
+        operatorTweak -= 25;
     }
 
     public void toggleRpm() {
