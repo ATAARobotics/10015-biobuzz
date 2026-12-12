@@ -51,7 +51,17 @@ public class Drive extends SubsystemBase {
 
     double xOffset = 8.124; //from side edge to center of the robot. Nov 11 2026
     double yOffset = 8.649; //from top edge to center of the robot, not including crash bar. Nov 11 2026
-    
+    double previousTime=0;
+    Pose previousPosition=null;
+    double presentTime=0;
+    double velocityX=0;
+    double velocityY=0;
+    double currentVelocity=0;
+    double previousVelocity=0;
+    double acceleration=0;
+    double previousdt =0;
+    double averagedt= 0;
+    double dv;
     public Drive(HardwareMap hardwareMap, boolean isRedAlliance, boolean isAuto, boolean isPanic, HyperTelemetry telem) {
         this.isRedAlliance = isRedAlliance;
         this.isAuto = isAuto;
@@ -90,6 +100,9 @@ public class Drive extends SubsystemBase {
 
     public Pose getPosition() {
         return currentPosition;
+    }
+    public double getVelocity(){
+        return currentVelocity;
     }
     public double blueXToRedX(double x){
         x = -x + 141;
@@ -235,10 +248,21 @@ public class Drive extends SubsystemBase {
         pinpoint.update();
         follower.localizer.update();
         currentPosition = follower.pose();
+        presentTime = time;
     }
 
     @Override
     public void periodic() {
+        double previousVelocity = currentVelocity;
+        double dt = presentTime - previousTime;
+        if((dt)!=0){
+            averagedt = (previousdt+dt)/2;
+            velocityX = (currentPosition.x()-previousPosition.x())/(averagedt);
+            velocityY = (currentPosition.y()-previousPosition.y())/(averagedt);
+            currentVelocity = Math.pow((velocityY*velocityY+velocityX*velocityY),0.5);
+            dv = currentVelocity -previousVelocity;
+            acceleration = dv/averagedt;
+        }
         headingLock.kP = HEADING_P;
         headingLock.kD = HEADING_D;
         if (!driverTurn){
@@ -277,6 +301,13 @@ public class Drive extends SubsystemBase {
         drivebase.setMaxSpeed(turbo ? TURBO_SPEED: MAX_SPEED);
         follower.update();
         //drivebase.driveFieldCentric(strafe, forward, autoTurn, currentPosition.heading(), false);
+
+
+        previousPosition = follower.pose();
+        previousTime = presentTime;
+        previousdt = dt;
+
+
     }
 
     // copied from PedroPathing because it's private

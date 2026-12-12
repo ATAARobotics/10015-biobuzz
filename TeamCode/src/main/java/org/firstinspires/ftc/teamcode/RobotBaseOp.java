@@ -219,7 +219,8 @@ public abstract class RobotBaseOp extends OpMode {
         telem.logBoth("Operator turret tweak", turret.operatorOffset);
         telem.logBoth("Auto Aim", turretAutoAim);
         telem.logBoth("Camera enabled", tags != null);
-
+        telem.logBoth("velocity",drive.getVelocity());
+        telem.logBoth("acceleration",drive.acceleration);
         double seconds = runtime.elapsedTime() / 1000.0;
         double fps = loops / seconds;
         telem.logBoth("fps", fps);
@@ -541,7 +542,6 @@ public abstract class RobotBaseOp extends OpMode {
         hubYaw += 180;
 
         telem.log("rev-hub-yaw-deg", hubYaw);
-
         // let the command scheduler do stuff
         CommandScheduler.getInstance().run();
 
