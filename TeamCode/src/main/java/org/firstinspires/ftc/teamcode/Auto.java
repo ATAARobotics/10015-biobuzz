@@ -36,26 +36,26 @@ public abstract class Auto extends RobotBaseOp {
     //TODO:startposition
     private static final Pose startUp = p.of(46.5 - yOffset, xOffset, 180);//Starting Pose for side where hive is tipped up p.s. sidelength of a tile on the edge is 23.5inch
     //private final Pose startMeet1 = p.of(19 - xOffset, 39 - yOffset, 0); //starting position up side
-    private final Pose startDown = p.of(47 - xOffset, 141 - yOffset, 270); //starting position on down side
+    private final Pose startDown = p.of(xOffset, 141 - yOffset, 270); //starting position on down side
     //TODO:flower
-  /*
+
   private final Pose controlPointSharedBetweenShootAndFlower = p.of(52, 85, 270); //control point between shoot position and flower intake
   private final Pose flowerIntakeFar = p.of(47.13, 126, 90); //flower intake down side (across from the hive)
   private final Pose farFlowerPickUp = p.of(46.4,122,90);//Pick up the flower at the far side
   private final Pose pointTowardsFlower = p.of(58,118.1,90); //rotate to point towards flower
-  */
+
     //TODO:garden
     private final Pose gardenIntakeCorner = p.of(xOffset+0.5,yOffset+3,270); //getting into the corner for efficient garden intake
     private final Pose garden = p.of(11.5,12,260);//Pose to prepare to intake garden
     //TODO:shootposition
     private final Pose doubleCheckPartner = p.of(30+xOffset, yOffset + 5.1, 270); //check if the hive has tipped or not
-    private final Pose shootUp = p.of(30 + xOffset, yOffset+12, 90); //general shooting position up side
+    private final Pose shootUp = p.of(42 + xOffset, yOffset+12, 90); //general shooting position up side
     //private final Pose shootFar = p.of(58,118,270);//Shoot at the far side
     //private final Pose shootOtherBasket = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270); //shoot on the down side
     //private final Pose shootFarControlPoint = p.of(32.1,135.8,270); // control point when driving from garden to far shoot
-    private final Pose checkAprilTag = p.of(72-xOffset, 127, 90); //waiting to see april tag (to know if hive has tipped)
+    private final Pose checkAprilTag = p.of(47.5, 118, 100); //waiting to see april tag (to know if hive has tipped)
     //private final Pose shootFar = p.of(60.96, 125, 270); old coordiantes for shootfar
-    private final Pose shootFar = p.of(23.5+xOffset, 141.5 - yOffset - 6, 270);
+    private final Pose shootFar = p.of(48.45, 124.26, 270);
     //TODO:park
     private final Pose park = p.of(13.0, 115.3, 270); //park down side TODO: parkMeet1 and parkFar can be the same?
     //private final Pose parkMeet1 = p.of(9.65+8, 117.57, 0); //parking position from down side //TODO: parkMeet1 and parkFar can be the same?
@@ -63,9 +63,9 @@ public abstract class Auto extends RobotBaseOp {
     //private final Pose endParkSolo = p.of(9.64,115,0); //Parking in zone at end alone
     //private final Pose controlParkFromGarden = p.of(41.09, 57.37, 90); //Control point for option where we don't go to other side
     //private final Pose parkOnEdge = p.of(8.25, 96.59,90); //Park closer to the edge to stay out of partner's way
-    private final Pose prepareToBumpPartner = p.of(14.25,64.16,270); //So we don't destroy them
+    private final Pose prepareToBumpPartner = p.of(15.25,64.16,270); //So we don't destroy them
     //private final Pose controlPointToPrepareToBumpPartner = p.of(41.09,57.37,90); //Exactly what it sounds like
-    private final Pose bumpPartner = p.of(15, 96.33, 270); //Push partner into park position
+    private final Pose bumpPartner = p.of(16, 93.33, 270); //Push partner into park position
 
 
     //far auto poses (includes poses for meet 1 and general far auto poses)
@@ -118,7 +118,8 @@ public abstract class Auto extends RobotBaseOp {
 
     //basic far auto paths
     private Path startToAprilTags(){
-        return line(startDown, checkAprilTag).linear(startDown, checkAprilTag);
+        Pose controlPointCheckTag = p.of(28, 122, 90);
+        return curve(startDown, controlPointCheckTag, checkAprilTag).linear(startDown, checkAprilTag);
     }
     private Path gardenToDoubleCheck(){
         return line(gardenIntakeCorner, doubleCheckPartner).linear(gardenIntakeCorner, doubleCheckPartner);
@@ -141,7 +142,7 @@ public abstract class Auto extends RobotBaseOp {
         return line(garden,gardenIntakeCorner).linear(garden,gardenIntakeCorner);
     }
     private Path shootNearToPreparePush(){
-        Pose controlPointShootUpToPush = p.of(24, 47, 90);
+        Pose controlPointShootUpToPush = p.of(29, 52, 90);
         return curve(shootUp, controlPointShootUpToPush,prepareToBumpPartner).linear(shootUp,prepareToBumpPartner);
     }
     private Path pushToPark(){
@@ -149,6 +150,13 @@ public abstract class Auto extends RobotBaseOp {
     }
     private Path aprilTagToshootPreloads(){
         return line(checkAprilTag, shootFar).linear(checkAprilTag,shootFar);
+    }
+    private Path startToDownShoot(){
+        return line(startDown, shootFar).linear(startDown, shootFar);
+    }
+    private Path downShootToPark(){
+        Pose parkFar = p.of(16, 123, 0);
+        return line(shootFar, parkFar).linear(shootFar, parkFar);
     }
    /*private Path shootPreloadsToPark(){
        return line(shootFar, park).linear(shootFar,park);
@@ -158,6 +166,7 @@ public abstract class Auto extends RobotBaseOp {
     // prototyping a more concise and easier to read + modify method
     // we keep a "static" of the "last pose we did" so we can do "lineTo()" etc
     // ...a bit of magic, but makes it nice
+
 
     private static Pose lastPosition = startUp;
 
@@ -175,7 +184,7 @@ public abstract class Auto extends RobotBaseOp {
 
     private Command upSideAutoMeet2() {
         SequentialCommandGroup auto = new SequentialCommandGroup();
-        Pose shoot = p.of(37 + xOffset, yOffset + 5, 90); //general shooting position up side
+        Pose shoot = p.of(42 + xOffset, yOffset + 6, 90); //general shooting position up side
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
         auto.addCommands(lineTo(shoot, 2.0));
         auto.addCommands(new AutoShoot());
@@ -187,7 +196,8 @@ public abstract class Auto extends RobotBaseOp {
         Pose preGarden = p.of(xOffset + 3.5, yOffset + 4.0, 260);
         Pose inGarden = p.of(xOffset + 1.0, yOffset+2.0, 270);
         Pose controlGarden = p.of(35.3, 36.9, 90); //Control point on way to pick up garden
-        intakeGarden.addCommands(curveTo(preGarden, controlGarden, 2.0));
+        auto.addCommands(curveTo(preGarden, controlGarden, 2.0));
+
         intakeGarden.addCommands(new Delay(0.5));
         intakeGarden.addCommands(lineTo(inGarden, 2.0));
         intakeGarden.addCommands(new Delay(1.0));
@@ -199,13 +209,13 @@ public abstract class Auto extends RobotBaseOp {
         auto.addCommands(new StopAutoIntake());
         auto.addCommands(new InstantCommand(transfer::setCrashBarNothing));
         auto.addCommands(lineTo(checkTip, 2.0));
-        auto.addCommands(new Delay(5.0));
+        auto.addCommands(new Delay(1.0));
         auto.addCommands(new InstantCommand(transfer::setCrashBarPollen));
 
         // can have control points "declared" in here like this if we want
         Pose controlPointShootUpToPush = p.of(24, 47, 90);
 
-        Pose downShoot = p.of(23.5+xOffset, 141.5 - yOffset - 12.0, 270);
+        Pose downShoot = p.of(23.5+xOffset, 141.5 - yOffset - 15, 270);
 
         // once at double-check location we decide whether to shoot
         // from here, or drive to other side
@@ -227,7 +237,7 @@ public abstract class Auto extends RobotBaseOp {
         lastPosition = doubleCheckPartner;
         SequentialCommandGroup notTipped = new SequentialCommandGroup();
         notTipped.addCommands(
-            lineTo(shootUp, 2.0),
+            lineTo(shoot, 2.0),
             new AutoShoot(),
             new Delay(0.5),
             // push to park
@@ -236,7 +246,8 @@ public abstract class Auto extends RobotBaseOp {
             lineTo(bumpPartner, 5.0)
         );
         auto.addCommands(
-                new ConditionalCommand(notTipped, tipped, () -> {return (tipDetector.tip() == TipDetector.TippedSide.SCORING);})
+                //fixme: always not tipped when camera unplugged
+                new ConditionalCommand(notTipped, notTipped, () -> {return (tipDetector.tip() == TipDetector.TippedSide.SCORING);})
         );
         return auto;
     }
@@ -318,6 +329,15 @@ public abstract class Auto extends RobotBaseOp {
       return autoDown;
        */
     }
+    private Command meetTwoDown(){
+        SequentialCommandGroup meetTwoDown = new SequentialCommandGroup();
+        meetTwoDown.addCommands(new InstantCommand(transfer::setCrashBarPollen).withTimeout(2000));
+        meetTwoDown.addCommands(new Delay(23));
+        meetTwoDown.addCommands(new FollowPathCommand(drive.follower, startToDownShoot()).withTimeout(2000));
+        meetTwoDown.addCommands(new AutoShoot());
+        meetTwoDown.addCommands(new FollowPathCommand(drive.follower, downShootToPark()).withTimeout(2000));
+        return meetTwoDown;
+    }
     private final Pose testStart = p.of(73-xOffset, yOffset, 90);
     private final Pose testEnd = p.of(73-xOffset, 120, 90);
     private Path testPath(){
@@ -380,7 +400,7 @@ public abstract class Auto extends RobotBaseOp {
             CommandScheduler.getInstance().schedule(upSideAutoMeet2());
         }
         else if(getStartZone() == StartZone.DOWN){
-            CommandScheduler.getInstance().schedule(autoRoutineDown());
+            CommandScheduler.getInstance().schedule(meetTwoDown());
         }
         //  CommandScheduler.getInstance().schedule(test());
     }

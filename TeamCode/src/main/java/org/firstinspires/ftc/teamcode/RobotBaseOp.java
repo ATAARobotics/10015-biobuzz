@@ -42,10 +42,12 @@ import java.util.List;
 
 @Configurable
 public abstract class RobotBaseOp extends OpMode {
+    public static boolean MEASURE_AMPS = false;
+
     double xOffset = 8.124;
     double yOffset = 8.649;
     public static double TARGET_X = 58.2;
-    public static double TARGET_Y_UPSIDE = 61.5;//Nov 23
+    public static double TARGET_Y_UPSIDE = 51.5;//dec 7
     public static double TARGET_Y_DOWNSIDE;
     double ROBOT_CENTER_TO_TURRET = 6.07;
     public double turretX;
@@ -183,7 +185,8 @@ public abstract class RobotBaseOp extends OpMode {
           "Webcam 1"))
           .build();*/
 
-        telemetry.setMsTransmissionInterval(20);   // Speed up telemetry updates for debugging.
+        telemetry.setMsTransmissionInterval(250);   // Speed up telemetry updates for debugging.
+        //transmission interval is usual set to 20, but we believe this is a cause to our dc issues.
         telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE);
     }
 
@@ -218,7 +221,8 @@ public abstract class RobotBaseOp extends OpMode {
         telem.logBoth("Operator turret tweak", turret.operatorOffset);
         telem.logBoth("Auto Aim", turretAutoAim);
         telem.logBoth("Camera enabled", tags != null);
-
+        telem.logBoth("velocity",drive.getVelocity());
+        telem.logBoth("acceleration",drive.acceleration);
         double seconds = runtime.elapsedTime() / 1000.0;
         double fps = loops / seconds;
         telem.logBoth("fps", fps);
@@ -527,7 +531,7 @@ public abstract class RobotBaseOp extends OpMode {
             }
             telem.log("turret-raw-target", geometricTargetHeading);
             if (!isAuto()) {
-                turret.faceFieldAngle(geometricTargetHeading);
+            //    turret.faceFieldAngle(geometricTargetHeading);
             }
         }
 
@@ -540,7 +544,6 @@ public abstract class RobotBaseOp extends OpMode {
         hubYaw += 180;
 
         telem.log("rev-hub-yaw-deg", hubYaw);
-
         // let the command scheduler do stuff
         CommandScheduler.getInstance().run();
 

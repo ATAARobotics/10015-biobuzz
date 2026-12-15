@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.seattlesolvers.solverslib.command.CommandBase;
@@ -11,6 +12,8 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import com.seattlesolvers.solverslib.util.Timing;
+
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 import java.util.LinkedList;
 
@@ -46,7 +49,7 @@ public class Shooter extends SubsystemBase {
     MotorEx motor2;
     double targetRpm = 0.0;
     double averageRpm = 0.0;
-    public static double SHOOT_RPM = 2200; // dec 4
+    public static double SHOOT_RPM = 2300; // dec 4
     private boolean shooting = false;
     double operatorTweak = 0;
     int shotCounter = 0;
@@ -78,11 +81,11 @@ public class Shooter extends SubsystemBase {
     }
 
     public void rpmUp() {
-        operatorTweak += 50;
+        operatorTweak += 25;
     }
 
     public void rpmDown() {
-        operatorTweak -= 50;
+        operatorTweak -= 25;
     }
 
     public void toggleRpm() {
@@ -181,6 +184,9 @@ public class Shooter extends SubsystemBase {
 	motorPower = Math.max(0.0, Math.min(1.0, motorPower));
 	motor.set(motorPower);
 
+	if (RobotBaseOp.MEASURE_AMPS) {
+	    telem.log("shooter-power", ((DcMotorEx)motor.motor).getCurrent(CurrentUnit.MILLIAMPS));
+	}
 	telem.log("shooter-motor-power", motorPower);
 	telem.log("shooter-rpm-instant", v);
 	telem.log("shooter-rpm-average", averageRpm);

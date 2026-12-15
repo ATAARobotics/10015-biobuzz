@@ -25,7 +25,7 @@ public class Transfer extends SubsystemBase {
     // adjusted november 17
     public static double TRANSFER_TIME = 0.765;  // seconds
     public static double RAMP_START = 0.55;
-    public static double MIN_TRANSFER = 0.75;
+    public static double MIN_TRANSFER = 1;
     public static double MAX_TRANSFER = 1;
     
     public enum IntakeMode {IDLE, IN, OUT}
