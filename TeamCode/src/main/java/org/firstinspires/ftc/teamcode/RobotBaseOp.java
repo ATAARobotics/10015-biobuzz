@@ -130,7 +130,7 @@ public abstract class RobotBaseOp extends OpMode {
             tags = null;
         }
         tipDetector = new TipDetector(tags, telem, getAlliance(),drive);
-        shooter = new Shooter(hardwareMap, telem);
+        shooter = new Shooter(hardwareMap, telem, battery);
         transfer = new Transfer(hardwareMap, telem);
         turret = new Turret(hardwareMap, telem, drive, isAuto());
 
