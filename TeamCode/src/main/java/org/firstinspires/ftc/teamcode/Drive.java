@@ -71,7 +71,6 @@ public class Drive extends SubsystemBase {
     double previousdt =0;
     double averagedt= 0;
     double dv;
-    double tangentialVelocity;
     public Drive(HardwareMap hardwareMap, boolean isRedAlliance, boolean isAuto, boolean isPanic, HyperTelemetry telem) {
         this.isRedAlliance = isRedAlliance;
         this.isAuto = isAuto;
@@ -272,7 +271,6 @@ public class Drive extends SubsystemBase {
 
     @Override
     public void periodic() {
-        tangentialVelocity = follower.tangentialVelocity();
         double previousVelocity = currentVelocity;
         double dt = presentTime - previousTime;
         if((dt) != 0 && previousPosition != null){
@@ -323,7 +321,7 @@ public class Drive extends SubsystemBase {
         //drivebase.driveFieldCentric(strafe, forward, autoTurn, currentPosition.heading(), false);
 
 
-        previousPosition = currentPosition;
+        previousPosition = follower.pose();
         previousTime = presentTime;
         previousdt = dt;
 

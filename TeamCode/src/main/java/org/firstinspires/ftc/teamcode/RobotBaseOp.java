@@ -228,7 +228,6 @@ public abstract class RobotBaseOp extends OpMode {
         double seconds = runtime.elapsedTime() / 1000.0;
         double fps = loops / seconds;
         telem.logBoth("fps", fps);
-        telem.logBoth("tangentialVelocity",drive.tangentialVelocity);
     }
 
     @Override
