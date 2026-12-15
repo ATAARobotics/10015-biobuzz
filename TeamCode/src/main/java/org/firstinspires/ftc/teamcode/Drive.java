@@ -323,7 +323,7 @@ public class Drive extends SubsystemBase {
         //drivebase.driveFieldCentric(strafe, forward, autoTurn, currentPosition.heading(), false);
 
 
-        previousPosition = follower.pose();
+        previousPosition = currentPosition;
         previousTime = presentTime;
         previousdt = dt;
 
