@@ -46,8 +46,7 @@ public class Shooter extends SubsystemBase {
     LinkedList<Double> rpmHistory = new LinkedList<>();
     public static int MAX_SAMPLES = 5;
     Timing.Stopwatch timeSinceStart;
-    MotorEx motor;
-    MotorEx motor2;
+    public MotorEx motor;
     VoltageSensor battery; // given to us from RobotBaseOp
     double targetRpm = 0.0;
     double averageRpm = 0.0;
@@ -68,11 +67,10 @@ public class Shooter extends SubsystemBase {
 
     public Shooter(HardwareMap hardwareMap, HyperTelemetry telem, VoltageSensor battery) {
         this.telem = telem;
-	this.battery = battery;
+        this.battery = battery;
         rpmController = new PIDController(P, I, D);
         rpmFeedforward = new SimpleMotorFeedforward(KS, FF);
         motor = new MotorEx(hardwareMap, "shooter"); // port 2 on expansion
-        // motor2 = new MotorEx(hardwareMap, "encoder");
         recentVelocity = new LinkedList<Shooter.VelocityData>();
 
         timeSinceStart = new Timing.Stopwatch();
@@ -116,10 +114,10 @@ public class Shooter extends SubsystemBase {
 
       //  return Math.abs(targetRpm - averageRpm) <= RPM_TOLERANCE;
         return(averageRpm >targetRpm  - RPM_TOLERANCE);
-	/*	
+        /*        
                 double measuredRpm = recentVelocity.getLast().velocity;
                 return Math.abs(targetRpm - measuredRpm) <= RPM_TOLERANCE;
-	*/
+        */
     }
 
     @Override
@@ -143,8 +141,8 @@ public class Shooter extends SubsystemBase {
             //creates an exponential graph
         }
 
-	averageRpm = total / totalAmount;
-	
+        averageRpm = total / totalAmount;
+        
         rpmHistory.add(recentVelocity.getLast().velocity);
         while (rpmHistory.size() > MAX_SAMPLES) {
             rpmHistory.removeFirst();
@@ -170,34 +168,34 @@ public class Shooter extends SubsystemBase {
                 shotCounterReady = true;
                 firstShot = false;
             }
-	    }
-	
-	if (targetRpm < 0) {
-	    targetRpm = 0;
-	}
-	rpmController.setSetPoint(targetRpm);
+            }
+        
+        if (targetRpm < 0) {
+            targetRpm = 0;
+        }
+        rpmController.setSetPoint(targetRpm);
 
-	motorPower = rpmController.calculate(v); //calculates error between setpoint/targetRpm and
-	//current rpm, then finds the pid output
+        motorPower = rpmController.calculate(v); //calculates error between setpoint/targetRpm and
+        //current rpm, then finds the pid output
 
-	// add in feed forward
-	motorPower += rpmFeedforward.calculate(targetRpm);
+        // add in feed forward
+        motorPower += rpmFeedforward.calculate(targetRpm);
 
-	// try some voltage compensation, as many teams seem to do
-	if (false) {
-	    motorPower *= (12.0 / battery.getVoltage());
-	}
+        // try some voltage compensation, as many teams seem to do
+        if (false) {
+            motorPower *= (12.0 / battery.getVoltage());
+        }
 
-	// Clamp power between 0.0 and 1.0
-	motorPower = Math.max(0.0, Math.min(1.0, motorPower));
-	motor.set(motorPower);
+        // Clamp power between 0.0 and 1.0
+        motorPower = Math.max(0.0, Math.min(1.0, motorPower));
+        motor.set(motorPower);
 
-	if (RobotBaseOp.MEASURE_AMPS) {
-	    telem.log("shooter-power", ((DcMotorEx)motor.motor).getCurrent(CurrentUnit.MILLIAMPS));
-	}
-	telem.log("shooter-motor-power", motorPower);
-	telem.log("shooter-rpm-instant", v);
-	telem.log("shooter-rpm-average", averageRpm);
-	telem.log("shooter-rpm-target", targetRpm);
+        if (RobotBaseOp.MEASURE_AMPS) {
+            telem.log("shooter-power", ((DcMotorEx)motor.motor).getCurrent(CurrentUnit.MILLIAMPS));
+        }
+        telem.log("shooter-motor-power", motorPower);
+        telem.log("shooter-rpm-instant", v);
+        telem.log("shooter-rpm-average", averageRpm);
+        telem.log("shooter-rpm-target", targetRpm);
     }
 }
