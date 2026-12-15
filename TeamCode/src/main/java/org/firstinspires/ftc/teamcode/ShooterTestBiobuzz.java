@@ -19,7 +19,7 @@ import java.util.LinkedList;
 import java.util.Timer;
 
 @Configurable
-//@TeleOp(name = "Motor Test")
+@TeleOp(name = "ShooterTest")
 public class ShooterTestBiobuzz extends OpMode {
     public static int dataPoints = 30;
     class VelocityData {
