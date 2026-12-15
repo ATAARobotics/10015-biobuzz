@@ -4,6 +4,7 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.controller.PIDController;
@@ -47,6 +48,7 @@ public class Shooter extends SubsystemBase {
     Timing.Stopwatch timeSinceStart;
     MotorEx motor;
     MotorEx motor2;
+    VoltageSensor battery; // given to us from RobotBaseOp
     double targetRpm = 0.0;
     double averageRpm = 0.0;
     public static double SHOOT_RPM = 2300; // dec 4
@@ -64,8 +66,9 @@ public class Shooter extends SubsystemBase {
     int loopCounter = 0;
     public static double RPM_TOLERANCE = 40;
 
-    public Shooter(HardwareMap hardwareMap, HyperTelemetry telem) {
+    public Shooter(HardwareMap hardwareMap, HyperTelemetry telem, VoltageSensor battery) {
         this.telem = telem;
+	this.battery = battery;
         rpmController = new PIDController(P, I, D);
         rpmFeedforward = new SimpleMotorFeedforward(KS, FF);
         motor = new MotorEx(hardwareMap, "shooter"); // port 2 on expansion
@@ -179,6 +182,11 @@ public class Shooter extends SubsystemBase {
 
 	// add in feed forward
 	motorPower += rpmFeedforward.calculate(targetRpm);
+
+	// try some voltage compensation, as many teams seem to do
+	if (false) {
+	    motorPower *= (12.0 / battery.getVoltage());
+	}
 
 	// Clamp power between 0.0 and 1.0
 	motorPower = Math.max(0.0, Math.min(1.0, motorPower));
