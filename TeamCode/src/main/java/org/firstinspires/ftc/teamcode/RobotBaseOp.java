@@ -221,8 +221,10 @@ public abstract class RobotBaseOp extends OpMode {
         telem.logBoth("Operator turret tweak", turret.operatorOffset);
         telem.logBoth("Auto Aim", turretAutoAim);
         telem.logBoth("Camera enabled", tags != null);
-        telem.logBoth("velocity",drive.getVelocity());
-        telem.logBoth("acceleration",drive.acceleration);
+        telem.log("velocity",drive.getVelocity());
+        telem.log("acceleration",drive.acceleration);
+        telem.log("velocity-x", drive.velocityX);
+        telem.log("velocity-y", drive.velocityY);
         double seconds = runtime.elapsedTime() / 1000.0;
         double fps = loops / seconds;
         telem.logBoth("fps", fps);

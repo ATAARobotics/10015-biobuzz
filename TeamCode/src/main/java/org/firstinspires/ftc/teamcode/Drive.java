@@ -273,7 +273,7 @@ public class Drive extends SubsystemBase {
     public void periodic() {
         double previousVelocity = currentVelocity;
         double dt = presentTime - previousTime;
-        if((dt)!=0&&previousPosition!=null){
+        if((dt) != 0 && previousPosition != null){
             averagedt = (previousdt+dt)/2;
             velocityX = (currentPosition.x()-previousPosition.x())/(averagedt);
             velocityY = (currentPosition.y()-previousPosition.y())/(averagedt);
