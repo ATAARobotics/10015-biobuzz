@@ -9,6 +9,7 @@ import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.hardware.motors.CRServo;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.controller.PIDController;
+import com.seattlesolvers.solverslib.util.InterpLUT;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -30,7 +31,6 @@ public class Turret extends SubsystemBase {
     public static double turretP = 0.006; //turret tuned dec 5
     public static double turretI = 0.01;
     public static double turretD = 0.0003;
-    public static double turretF = 0.1;
 
     // from static / manual tests, looking at telemetry data:
     // 0.10385 starts barely moving it from middle-ish
@@ -68,6 +68,7 @@ public class Turret extends SubsystemBase {
     public enum Mode {Auto, Manual}
     public Mode mode = Mode.Auto;
     double manualPower;
+    InterpLUT turretFriction;
     public Turret(HardwareMap hardwareMap, HyperTelemetry telem, Drive drive, boolean isAuto){
         this.telem = telem;
         this.drive = drive;
@@ -78,6 +79,34 @@ public class Turret extends SubsystemBase {
             melonEncoder.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         }
         melonEncoder.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        turretFriction = new InterpLUT();
+        turretFriction.add(90, 0.064);
+        turretFriction.add(80, 0.067);
+        turretFriction.add(70, 0.066);
+        turretFriction.add(60, 0.064);
+        turretFriction.add(50, 0.042);
+        turretFriction.add(40, 0.066);
+        turretFriction.add(30, 0.067);
+        turretFriction.add(20, 0.066);
+        turretFriction.add(10, 0.002);
+        turretFriction.add(0, 0.064);
+        turretFriction.add(-10, 0.067);
+        turretFriction.add(-20, 0.068);
+        turretFriction.add(-30, 0.09);
+        turretFriction.add(-40, 0.093);
+        turretFriction.add(-50, 0.093);
+        turretFriction.add(-60, 0.074);
+        turretFriction.add(-70, 0.087);
+        turretFriction.add(-80, 0.008);
+        turretFriction.add(-90, 0.08);
+        turretFriction.add(-100, 0.077);
+        turretFriction.add(-110, 0.075);
+        turretFriction.add(-120, 0.079);
+        turretFriction.add(-130, 0.068);
+        turretFriction.add(-140, 0.087);
+        turretFriction.add(-150, 0.064);
+        turretFriction.add(-160, 0.07);
+        turretFriction.add(-170, 0.068);
     }
 
     public void start(){
@@ -185,7 +214,6 @@ public class Turret extends SubsystemBase {
             DEBUG_TARGET = 0.0;
         }
         control.setPID(turretP, turretI, turretD);
-        ///control.setMinOutput(turretF);
         control.setTolerance(TOLERANCE);
 
         if (!turretReseting) {
@@ -204,10 +232,7 @@ public class Turret extends SubsystemBase {
                     // believe physical, about when the turret faces
                     // "more or less forward" so we use a smaller F in
                     // that case
-                    double f = turretF;
-                    if (control.getSetPoint() < MIDDLE_RANGE && control.getSetPoint() > -MIDDLE_RANGE) {
-                        f = turretF - MIDDLE_DISCOUNT;
-                    }
+                    double f = turretFriction.get(turretAngle);
                     servoPower += Math.signum(servoPower) * f;
                 }
             }

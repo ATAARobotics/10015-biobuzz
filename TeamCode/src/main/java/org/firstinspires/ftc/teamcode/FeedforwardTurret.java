@@ -8,6 +8,8 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.controller.PIDController;
 import com.seattlesolvers.solverslib.controller.wpilibcontroller.SimpleMotorFeedforward;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
@@ -23,48 +25,53 @@ import java.util.Timer;
 @Configurable
 @TeleOp(name = "Turret Feedforward Test")
 public class FeedforwardTurret extends OpMode {
-    public static double POWER_INCREMENT = 0.001;
+    public static double POWER_INCREMENT = 0.0001;
     public static double TURRET_MOVEMENT = 0.05; // degrees
     public static double TURRET_ROTATE = 10.0; // degrees
+    double shootRpm = 2350;
+    double nextAngle;
 
     Turret turret;
+    Shooter shooter;
+    Drive drive;
     HyperTelemetry telem;
     GamepadEx gamepad;
     boolean measure;
     double leftPower;
-    double rightPower;
     double startAngle;
+    VoltageSensor battery;
 
     @Override
     public void init() {
         telem = new HyperTelemetry(telemetry);
         // tell it "auto=true" so it resets always
-        turret = new Turret(hardwareMap, telem, null, true);
+        drive = new Drive(hardwareMap, true, true,false, telem);
+        turret = new Turret(hardwareMap, telem, drive, true);
+        shooter = new Shooter(hardwareMap, telem, battery);
         gamepad = new GamepadEx(gamepad1);
+
+        CommandScheduler.getInstance().reset();
+        CommandScheduler.getInstance().registerSubsystem(shooter);
+        CommandScheduler.getInstance().registerSubsystem(turret);
+        CommandScheduler.getInstance().registerSubsystem(drive);
     }
 
     public void start(){
+        nextAngle = 90;
         turret.start();
     }
 
     public void measuring() {
         // do left first
-        if (Math.abs(turret.relativeAngle() - startAngle) > TURRET_MOVEMENT) {
-            if (false){//rightPower == 0.0) {
-                rightPower = -POWER_INCREMENT;
-            } else {
-                // done
-                measure = false;
-                turret.faceRobotAngle(turret.relativeAngle() - TURRET_ROTATE);
-            }
+        if (Math.abs(turret.relativeAngle(  ) - startAngle) > TURRET_MOVEMENT) {
+            // done
+            measure = false;
+            nextAngle -= TURRET_ROTATE;
+            turret.faceRobotAngle(nextAngle);
+            turret.turret.set(0);
         } else {
-            if (rightPower == 0.0) {
-                leftPower += POWER_INCREMENT;
-                turret.turret.set(leftPower);
-            } else {
-                rightPower -= POWER_INCREMENT;
-                turret.turret.set(rightPower);
-            }
+            leftPower += POWER_INCREMENT;
+            turret.turret.set(leftPower);
         }
     }
 
@@ -72,21 +79,23 @@ public class FeedforwardTurret extends OpMode {
         if (gamepad.wasJustPressed(GamepadKeys.Button.A)) {
             measure = true;
             leftPower = 0.0;
-            rightPower = 0.0;
             startAngle = turret.relativeAngle();
         }
     }
-    
+
     @Override
     public void loop() {
         // read stuff
         turret.readSensors(time);
         gamepad.readButtons();
 
+        shooter.targetRpm = shootRpm;
+        shooter.setRpm();
+
         // log our stuff
         telem.logBoth("left", leftPower);
-        telem.logBoth("right", rightPower);
         telem.logBoth("relative", Math.abs(turret.relativeAngle() - startAngle));
+        telem.logBoth("angle", turret.relativeAngle());
         telem.log("time", Math.abs(turret.relativeAngle() - startAngle));
 
         // do stuff
@@ -95,7 +104,7 @@ public class FeedforwardTurret extends OpMode {
             turret.logTelemetry();
         } else {
             checkButtons();
-            turret.periodic();
+            CommandScheduler.getInstance().run();
         }
 
         telem.logBoth("measure", measure);
